@@ -20,6 +20,7 @@ class AladdinApp : Application() {
         super.onCreate()
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: android.app.Activity) {
+                if (visibleActivities == 0) com.aladdin.dashcam.speedcamera.SpeedCameraData.refresh(this@AladdinApp)
                 visibleActivities++
                 if (recorderDelegate.isInitialized()) recorder.client.start()
             }

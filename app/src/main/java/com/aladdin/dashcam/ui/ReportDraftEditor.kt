@@ -18,10 +18,10 @@ import java.util.*
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** One persistent evidence draft per source video; GPS is sampled at the selected event time. */
-class ReportDraftEditor(private val activity: AppCompatActivity, private val source: File) {
+/** One persistent evidence draft per source video or marked event; GPS is sampled at the selected event time. */
+class ReportDraftEditor(private val activity: AppCompatActivity, private val source: File, eventId: String? = null) {
     private val prefs = activity.getSharedPreferences("report_drafts", 0)
-    private val draftKey = source.absolutePath
+    private val draftKey = source.absolutePath + (eventId?.let { "::event:$it" } ?: "")
     private fun load() = JSONObject(prefs.getString(draftKey, "{}") ?: "{}")
     private fun save(draft: JSONObject) { check(prefs.edit().putString(draftKey, draft.toString()).commit()) }
 
@@ -30,6 +30,26 @@ class ReportDraftEditor(private val activity: AppCompatActivity, private val sou
 
     private var captureEditingState: (() -> Unit)? = null
     fun saveEditingState() { captureEditingState?.invoke() }
+
+    fun seedMarkedEvent(event: JSONObject) {
+        val draft = load()
+        val revision = "${event.getLong("eventTime")}:${event.getLong("recorderTime")}"
+        if (draft.optString("markedEventRevision") == revision) return
+        val existing = prefs.contains(draftKey)
+        if (existing) {
+            listOf("緯度", "經度", "markerGpsTime", "markerGpsAccuracy", "gpsFixTime", "gpsAccuracyMeters").forEach { draft.remove(it) }
+            draft.put("locationSource", "unavailable")
+            draft.put("markedEventNeedsReview", true)
+        }
+        draft.put("違規時間", SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(event.getLong("eventTime"))))
+            .put("markedEventId", event.getString("id")).put("markedEventRevision", revision)
+        if (event.has("lat") && kotlin.math.abs(event.getLong("eventTime") - event.getLong("pressedAt")) < 3500) {
+            draft.put("緯度", event.getDouble("lat").toString()).put("經度", event.getDouble("lon").toString())
+                .put("markerGpsTime", event.optLong("gpsTime"))
+            event.optDouble("accuracy").takeIf { it.isFinite() }?.let { draft.put("markerGpsAccuracy", it) }
+        }
+        save(draft)
+    }
 
     fun attach(file: File, position: Long) {
         val draft = load()
@@ -40,6 +60,15 @@ class ReportDraftEditor(private val activity: AppCompatActivity, private val sou
     }
 
     fun open(eventTime: Long, rideId: String?) {
+        if (load().optBoolean("markedEventNeedsReview")) {
+            AlertDialog.Builder(activity).setTitle("事件時間已變更，請重新確認")
+                .setMessage("已同步事件時間並清除舊座標，開啟後會重新比對 GPS。原填道路、縣市與附件仍保留，可能對應舊時間；請逐項核對並視需要重新擷取影片或照片後再匯出。")
+                .setPositiveButton("開啟草稿核對") { _, _ ->
+                    save(load().put("markedEventNeedsReview", false))
+                    open(eventTime, rideId)
+                }.setNegativeButton("取消", null).show()
+            return
+        }
         activity.lifecycleScope.launch {
             val draft = load()
             val initialTime = draft.optString("違規時間").takeIf { it.isNotBlank() }?.let {
@@ -152,6 +181,16 @@ class ReportDraftEditor(private val activity: AppCompatActivity, private val sou
             listOf("姓名", "電話", "電子郵件", "聯絡地址").forEach { field(it, profile.getString(it, "") ?: "") }
             val remember = CheckBox(activity).apply { text = "記住聯絡資料供下次帶入" }
             body.addView(remember)
+            body.addView(TextView(activity).apply { text = "草稿、事件位置與聯絡資料儲存在本機，不參與 Android 雲端備份或裝置移轉。匯出或分享時才會交給你選擇的 App；已匯出檔案需另行刪除。" })
+            body.addView(Button(activity).apply {
+                text = "清除記住的聯絡資料"
+                setOnClickListener {
+                    if (profile.edit().clear().commit()) {
+                        remember.isChecked = false
+                        Toast.makeText(activity, "已清除常用聯絡資料；個別草稿內容仍保留", Toast.LENGTH_LONG).show()
+                    } else Toast.makeText(activity, "清除失敗，請重試", Toast.LENGTH_LONG).show()
+                }
+            })
             body.addView(TextView(activity).apply { text = "附件（點選可預覽或從草稿移除）" })
             val attachments = draft.optJSONArray("attachments") ?: JSONArray()
             val removedPaths = mutableSetOf<String>()
@@ -229,6 +268,19 @@ class ReportDraftEditor(private val activity: AppCompatActivity, private val sou
             val dialog = AlertDialog.Builder(activity).setTitle("檢舉草稿")
                 .setView(ScrollView(activity).apply { addView(body) })
                 .setPositiveButton("儲存草稿", null).setNegativeButton("返回", null).create()
+            body.addView(Button(activity).apply {
+                text = "刪除此草稿"
+                setOnClickListener {
+                    AlertDialog.Builder(activity).setTitle("刪除此草稿？")
+                        .setMessage("刪除本機草稿與附件關聯；原始影片、照片及已匯出檔案仍保留。")
+                        .setNegativeButton("取消", null).setPositiveButton("刪除") { _, _ ->
+                            if (prefs.edit().remove(draftKey).commit()) {
+                                captureEditingState = null
+                                dialog.dismiss()
+                            } else Toast.makeText(activity, "刪除失敗，請重試", Toast.LENGTH_LONG).show()
+                        }.show()
+                }
+            })
             dialog.setOnShowListener { dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 if (persist()) { Toast.makeText(activity, "草稿已儲存", Toast.LENGTH_SHORT).show(); dialog.dismiss() }
             } }

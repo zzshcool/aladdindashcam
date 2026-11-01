@@ -34,6 +34,12 @@ class HomeFragment : Fragment() {
     }
 
     private fun setupClickListeners() {
+        binding.btnHomeMarkedEvents.setOnClickListener {
+            startActivity(android.content.Intent(requireContext(), com.aladdin.dashcam.events.MarkedEventsActivity::class.java))
+        }
+        binding.btnHomeSpeedCamera.setOnClickListener {
+            startActivity(android.content.Intent(requireContext(), com.aladdin.dashcam.speedcamera.SpeedCameraActivity::class.java))
+        }
         binding.btnManageRecorders.setOnClickListener {
             (activity as? MainActivity)?.showMyDashCamDialog()
         }

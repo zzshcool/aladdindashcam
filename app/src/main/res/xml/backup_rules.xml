@@ -3,4 +3,9 @@
     <!-- Exclude sensitive Wi-Fi and dashcam device credentials/state from cloud backup -->
     <exclude domain="sharedpref" path="dashcam_devices.xml" />
     <exclude domain="database" path="dashcam.db" />
+    <exclude domain="sharedpref" path="marked_events.xml" />
+    <exclude domain="sharedpref" path="report_drafts.xml" />
+    <exclude domain="sharedpref" path="report_profile.xml" />
+    <exclude domain="file" path="rides/" />
+    <exclude domain="external" path="." />
 </full-backup-content>

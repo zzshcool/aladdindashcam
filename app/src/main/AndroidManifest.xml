@@ -69,6 +69,9 @@
         </provider>
         <service android:name=".media.DownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".gps.RideRecordingService" android:exported="false" android:foregroundServiceType="location" />
+        <service android:name=".speedcamera.SpeedCameraService" android:exported="false" android:foregroundServiceType="location" />
+        <activity android:name=".speedcamera.SpeedCameraActivity" android:exported="false" />
+        <activity android:name=".events.MarkedEventsActivity" android:exported="false" />
         <service android:name=".rain.RainGuardService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-initiated transparent rain touch guard during navigation, with visible unlock control and notification stop action" />

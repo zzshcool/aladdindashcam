@@ -391,6 +391,13 @@
                 app:iconPadding="0dp" app:iconGravity="textStart"
                 app:iconTint="@color/white" app:cornerRadius="20dp" />
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_mark_live_event"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="80dp" android:layout_height="48dp"
+                android:minWidth="0dp" android:padding="0dp"
+                android:text="標記事件" android:textSize="13sp" android:textColor="@color/white"
+                android:backgroundTint="#B00020" android:textAllCaps="false" />
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_more_options"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
                 android:layout_width="48dp" android:layout_height="48dp"

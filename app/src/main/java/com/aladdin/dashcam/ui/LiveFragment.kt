@@ -367,6 +367,25 @@ class LiveFragment : Fragment() {
         }
     }
     private fun setupListeners() {
+        binding.btnMarkLiveEvent.setOnClickListener {
+            val now = System.currentTimeMillis()
+            val state = viewModel.deviceStatus.value
+            if (viewModel.connectionStatus.value != ConnectionStatus.CONNECTED || nativePlayer?.isPlaying != true ||
+                state.recordingStatus != RecordingStatus.RECORDING || now - state.lastUpdatedTimestamp !in 0..10000) {
+                Toast.makeText(requireContext(), "請確認直播已連線且記錄器正在錄影，再標記事件", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            val device = viewModel.registeredDevices.value.firstOrNull { it.isSelected }
+            val sync = viewModel.rtcSyncState.value
+            runCatching {
+                com.aladdin.dashcam.events.MarkedEvents(requireContext()).mark(
+                    device?.id ?: "session_${viewModel.targetIdentity.value.epoch}", device?.name ?: "目前記錄器",
+                    viewModel.gpsSpeedometer.gpsStatus.value, now, android.os.SystemClock.elapsedRealtime(),
+                    if (sync.isSuccess) sync.lastAttemptTime else 0L)
+            }.onSuccess {
+                Toast.makeText(requireContext(), "已標記，繼續錄影；騎完到首頁「已標記事件」下載影片", Toast.LENGTH_LONG).show()
+            }.onFailure { Toast.makeText(requireContext(), "標記儲存失敗，請重試", Toast.LENGTH_LONG).show() }
+        }
         binding.btnLiveHome.setOnClickListener { activity?.onBackPressedDispatcher?.onBackPressed() }
         binding.btnSnapshot.tooltipText = getString(R.string.btn_take_photo)
         binding.btnMoreOptions.tooltipText = getString(R.string.btn_more_options)

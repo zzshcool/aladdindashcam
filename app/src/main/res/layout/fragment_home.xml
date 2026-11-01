@@ -470,6 +470,20 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_home_speed_camera"
+            android:layout_width="match_parent" android:layout_height="56dp"
+            android:layout_marginTop="@dimen/space_12"
+            android:text="測速提醒 · 靜音浮動提示"
+            android:textAllCaps="false" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_home_marked_events"
+            android:layout_width="match_parent" android:layout_height="56dp"
+            android:layout_marginTop="@dimen/space_12"
+            android:text="已標記事件 · 下載與製作檢舉資料"
+            android:textAllCaps="false" />
+
         <!-- Brand Footer -->
         <TextView
             android:layout_width="match_parent"

@@ -46,13 +46,16 @@ class MediaToolsActivity : AppCompatActivity() {
 
     private val bookmarks by lazy { VideoBookmarks(this) }
     private val videoTimestamp get() = intent.getLongExtra("time", 0L)
-    private val reportDraft by lazy { ReportDraftEditor(this, source) }
+    private val reportDraft by lazy { ReportDraftEditor(this, source, intent.getStringExtra("event_id")) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         source = File(intent.getStringExtra("path") ?: "")
         if (!source.isFile || !source.canonicalPath.startsWith(MediaFiles.moviesDir(this).canonicalPath + File.separator)) { finish(); return }
         key = intent.getStringExtra("key") ?: source.name
+        intent.getStringExtra("event_id")?.let { id ->
+            com.aladdin.dashcam.events.MarkedEvents(this).get(id)?.let { reportDraft.seedMarkedEvent(it) }
+        }
         positionMs = savedInstanceState?.getLong("position") ?: intent.getLongExtra("position", 0L)
         rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 16, 24, 24) }
         setContentView(ScrollView(this).apply { addView(rows) })
@@ -176,9 +179,11 @@ class MediaToolsActivity : AppCompatActivity() {
             if (duration > 0 && durationMs == 0L) {
                 durationMs = duration
                 range.valueTo = duration / 1000f
-                range.values = listOf(0f, duration / 1000f)
+                val clipStart = intent.getLongExtra("range_start", 0L).coerceIn(0, (duration - 1).coerceAtLeast(0))
+                val clipEnd = intent.getLongExtra("range_end", duration).coerceIn(clipStart + 1, duration.coerceAtLeast(clipStart + 1))
+                range.values = listOf(clipStart / 1000f, clipEnd / 1000f)
                 range.isEnabled = true; export.isEnabled = true
-                rangeLabel.text = getString(R.string.video_range, 0f, duration / 1000f)
+                rangeLabel.text = getString(R.string.video_range, range.values[0], range.values[1])
             }
         }, onError = { error -> progress.text = error })
         lifecycleScope.launch { player?.start(source.absolutePath, streaming = false, startPositionMs = positionMs) }

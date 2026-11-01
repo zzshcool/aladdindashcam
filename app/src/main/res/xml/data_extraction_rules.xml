@@ -3,8 +3,17 @@
     <cloud-backup>
         <exclude domain="sharedpref" path="dashcam_devices.xml" />
         <exclude domain="database" path="dashcam.db" />
+        <exclude domain="file" path="rides/" />
+        <exclude domain="external" path="." />
+        <exclude domain="sharedpref" path="marked_events.xml" />
+        <exclude domain="sharedpref" path="report_drafts.xml" />
+        <exclude domain="sharedpref" path="report_profile.xml" />
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="dashcam_devices.xml" />
+        <exclude domain="sharedpref" path="marked_events.xml" />
+        <exclude domain="sharedpref" path="report_drafts.xml" />
+        <exclude domain="sharedpref" path="report_profile.xml" />
     </device-transfer>
 </data-extraction-rules>
