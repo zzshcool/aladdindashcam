@@ -39,10 +39,17 @@ class RideHistoryActivity : AppCompatActivity() {
         repository = RideRepository.get(this)
         finishingRideId = savedInstanceState?.getString("finishing_ride")
         selectedRideId = savedInstanceState?.getString("selected_ride")
-        rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 24, 24, 24) }
-        setContentView(ScrollView(this).apply { addView(rows) })
+        rows = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(ContextCompat.getColor(context, R.color.bg_dark))
+        }
+        setContentView(ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(ContextCompat.getColor(context, R.color.bg_dark))
+            addView(rows)
+        })
         if (savedInstanceState == null && intent.getBooleanExtra("finish_ride", false)) finishRide()
-        AppAppearance.applyContentInsets(rows, 16, 12, 16, 16)
+        AppAppearance.applyContentInsets(rows, 16, 8, 16, 24)
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
                 repository.activeId.collect { active ->
@@ -150,14 +157,26 @@ class RideHistoryActivity : AppCompatActivity() {
         contentJob?.cancel()
         clearMap()
         rows.removeAllViews()
-        rows.addView(button("‹ ${getString(R.string.ride_title)}") { finish() })
-        rows.addView(button(getString(if (repository.activeId.value == null) R.string.ride_start else R.string.ride_stop)) { toggleRide() })
-        rows.addView(TextView(this).apply { text = getString(R.string.ride_notification); textSize = 13f; setPadding(dp(8), dp(8), dp(8), dp(8)) })
+        rows.addView(UiKit.topBar(this, getString(R.string.ride_title), "手機 GPS 騎乘軌跡與統計") { finish() })
+        val active = repository.activeId.value != null
+        val (ctrlCard, ctrlBox) = UiKit.card(this, paddingDp = 16, topMarginDp = 8, highlighted = active)
+        ctrlBox.addView(UiKit.bodyText(this, getString(R.string.ride_notification), secondary = true, sizeSp = 13f))
+        ctrlBox.addView(
+            if (active) UiKit.dangerButton(this, getString(R.string.ride_stop), minHeightDp = 52) { toggleRide() }
+            else UiKit.primaryButton(this, getString(R.string.ride_start), minHeightDp = 52) { toggleRide() }
+        )
+        rows.addView(ctrlCard)
         contentJob = lifecycleScope.launch {
             val rides = withContext(Dispatchers.IO) {
                 repository.summaries().sortedByDescending { it.started }
             }
-            if (rides.isEmpty()) rows.addView(TextView(this@RideHistoryActivity).apply { text = getString(R.string.ride_empty) })
+            if (rides.isEmpty()) {
+                val (emptyCard, emptyBox) = UiKit.card(this@RideHistoryActivity, paddingDp = 24, topMarginDp = 12)
+                emptyBox.addView(UiKit.bodyText(this@RideHistoryActivity, getString(R.string.ride_empty), secondary = true, sizeSp = 14f).apply {
+                    gravity = android.view.Gravity.CENTER
+                })
+                rows.addView(emptyCard)
+            }
             rides.forEach { ride ->
                 rows.addView(rideCard(ride) { showRide(ride.id) })
             }
@@ -178,16 +197,11 @@ class RideHistoryActivity : AppCompatActivity() {
             val ride = withContext(Dispatchers.IO) { repository.read(id) } ?: return@launch
             clearMap()
             rows.removeAllViews()
-            rows.addView(button("‹ ${getString(R.string.ride_title)}") { renderList() })
-            rows.addView(TextView(this@RideHistoryActivity).apply {
-                text = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ride.started))
-                textSize = 14f; setPadding(dp(16), dp(8), dp(16), dp(4))
-                setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
-            })
+            rows.addView(UiKit.topBar(this@RideHistoryActivity, getString(R.string.ride_title), DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ride.started))) { renderList() })
             addRideStatistics(ride)
             rows.addView(TextView(this@RideHistoryActivity).apply { text = summary(ride); textSize = 14f; setPadding(dp(16), dp(16), dp(16), dp(16)) })
-            rows.addView(button(getString(R.string.ride_export_gpx)) {
-                if (ride.points.isEmpty()) { Toast.makeText(this@RideHistoryActivity, R.string.ride_no_fixes, Toast.LENGTH_LONG).show(); return@button }
+            rows.addView(UiKit.secondaryButton(this@RideHistoryActivity, getString(R.string.ride_export_gpx)) {
+                if (ride.points.isEmpty()) { Toast.makeText(this@RideHistoryActivity, R.string.ride_no_fixes, Toast.LENGTH_LONG).show(); return@secondaryButton }
                 lifecycleScope.launch {
                     val file = withContext(Dispatchers.IO) {
                         File(filesDir, "ride_exports").apply { mkdirs() }.let { dir -> File(dir, "ride_${ride.id}.gpx").apply { writeText(ride.gpx()) } }

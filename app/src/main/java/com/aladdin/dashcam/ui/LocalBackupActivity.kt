@@ -5,9 +5,11 @@ import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.aladdin.dashcam.R
 import com.aladdin.dashcam.backup.LocalBackup
+import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.*
 import java.io.File
 import java.text.DateFormat
@@ -16,8 +18,8 @@ import java.util.Date
 import java.util.Locale
 
 class LocalBackupActivity : AppCompatActivity() {
-    private lateinit var export: Button
-    private lateinit var restore: Button
+    private lateinit var export: MaterialButton
+    private lateinit var restore: MaterialButton
     private lateinit var status: TextView
     private var pendingExport: File? = null
     private var preview: LocalBackup.Preview? = null
@@ -55,18 +57,26 @@ class LocalBackupActivity : AppCompatActivity() {
             finally { busy(false) }
         }
     }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pendingExport = savedInstanceState?.getString("export_file")?.let { File(it) }
-        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        setContentView(ScrollView(this).apply { addView(rows) })
-        AppAppearance.applyContentInsets(rows, 20, 20, 20, 20)
-        fun button(label: Int, click: () -> Unit) = Button(this, null, android.R.attr.borderlessButtonStyle).apply {
-            setText(label); isAllCaps = false; minHeight = (48 * resources.displayMetrics.density).toInt(); setOnClickListener { click() }
+        val rows = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(ContextCompat.getColor(context, R.color.bg_dark))
         }
-        rows.addView(button(R.string.backup_title) { finish() }.apply { text = "‹ ${getString(R.string.backup_title)}" })
-        rows.addView(TextView(this).apply { setText(R.string.backup_description); textSize = 15f })
-        export = button(R.string.backup_export) {
+        setContentView(ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(ContextCompat.getColor(context, R.color.bg_dark))
+            addView(rows)
+        })
+        AppAppearance.applyContentInsets(rows, 16, 8, 16, 24)
+
+        rows.addView(UiKit.topBar(this, getString(R.string.backup_title), "騎乘與保養紀錄匯出還原") { finish() })
+
+        val (card, box) = UiKit.card(this, paddingDp = 16, topMarginDp = 8)
+        box.addView(UiKit.bodyText(this, getString(R.string.backup_description), secondary = true, sizeSp = 14f))
+        export = UiKit.primaryButton(this, getString(R.string.backup_export), minHeightDp = 52) {
             busy(true)
             lifecycleScope.launch {
                 try {
@@ -78,16 +88,27 @@ class LocalBackupActivity : AppCompatActivity() {
                 catch (error: Exception) { busy(false); fail(error, R.string.backup_export_failed) }
             }
         }
-        restore = button(R.string.backup_import) { openDocument.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")) }
-        rows.addView(export); rows.addView(restore)
-        status = TextView(this).apply { textSize = 14f }
-        rows.addView(status)
+        restore = UiKit.secondaryButton(this, getString(R.string.backup_import), minHeightDp = 50) {
+            openDocument.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed"))
+        }
+        box.addView(export)
+        box.addView(restore)
+        status = UiKit.bodyText(this, "", secondary = true, sizeSp = 13f).apply {
+            setPadding(0, UiKit.dp(context, 12), 0, 0)
+        }
+        box.addView(status)
+        rows.addView(card)
+
         busy(pendingExport != null)
     }
+
     private fun busy(value: Boolean) {
         export.isEnabled = !value; restore.isEnabled = !value
+        export.alpha = if (value) 0.45f else 1f
+        restore.alpha = if (value) 0.45f else 1f
         if (value) status.setText(R.string.backup_working)
     }
+
     private fun confirm(data: LocalBackup.Preview) {
         val settings = CheckBox(this).apply { setText(R.string.backup_restore_settings); isChecked = true }
         var started = false
@@ -114,14 +135,17 @@ class LocalBackupActivity : AppCompatActivity() {
                 dialog.show()
             }
     }
+
     private fun fail(error: Exception, message: Int) {
         android.util.Log.e("LocalBackup", "Local backup operation failed", error)
         status.setText(if (error.message == "ride_active") R.string.backup_ride_active else message)
     }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString("export_file", pendingExport?.absolutePath)
     }
+
     override fun onDestroy() {
         confirmation?.dismiss(); preview?.discard()
         if (isFinishing) pendingExport?.delete()

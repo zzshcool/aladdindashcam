@@ -4,7 +4,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_dark">
+    android:background="@color/cockpit_bg"
+    android:keepScreenOn="true">
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/map_split_guideline"
@@ -13,16 +14,189 @@
         android:orientation="vertical"
         app:layout_constraintGuide_percent="0.5" />
 
-    <!-- Video Preview Container (Adaptive Fit in all available space, LIVE-01 / LIVE-04) -->
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/portrait_split_guideline"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        app:layout_constraintGuide_percent="0.38" />
+
+    <!-- Top TFT Segmented Mode Header (50dp) -->
+    <LinearLayout
+        android:id="@+id/layout_live_mode_toggle"
+        android:layout_width="0dp"
+        android:layout_height="50dp"
+        android:background="@color/cockpit_surface"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingEnd="10dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageButton
+            android:id="@+id/btn_live_home"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/intro_skip"
+            android:padding="10dp"
+            android:src="@drawable/ic_live_back"
+            app:tint="@color/cockpit_text_primary" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_cockpit_segment_track"
+            android:padding="3dp">
+
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/toggle_live_mode"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:checkedButton="@id/btn_mode_split"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_mode_normal"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/transparent"
+                    android:elevation="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="2dp"
+                    android:stateListAnimator="@null"
+                    android:text="@string/live_video"
+                    android:textAllCaps="false"
+                    android:textColor="@color/cockpit_text_secondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="8dp"
+                    app:strokeWidth="0dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_mode_split"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/transparent"
+                    android:elevation="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="2dp"
+                    android:stateListAnimator="@null"
+                    android:text="@string/live_split"
+                    android:textAllCaps="false"
+                    android:textColor="@color/cockpit_text_secondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="8dp"
+                    app:strokeWidth="0dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_mode_map"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/transparent"
+                    android:elevation="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="2dp"
+                    android:stateListAnimator="@null"
+                    android:text="@string/live_map"
+                    android:textAllCaps="false"
+                    android:textColor="@color/cockpit_text_secondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="8dp"
+                    app:strokeWidth="0dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_mode_ride"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/transparent"
+                    android:elevation="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="2dp"
+                    android:stateListAnimator="@null"
+                    android:text="@string/live_ride"
+                    android:textAllCaps="false"
+                    android:textColor="@color/cockpit_text_secondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="8dp"
+                    app:strokeWidth="0dp" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- In-Cockpit Speed Camera Alert Banner -->
+    <LinearLayout
+        android:id="@+id/banner_speed_camera"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/cockpit_rec_bg"
+        android:elevation="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/layout_live_mode_toggle">
+
+        <TextView
+            android:id="@+id/tv_cockpit_camera_distance"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:text="50m"
+            android:textColor="@color/white"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_cockpit_camera_detail"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Video Preview Container -->
     <FrameLayout
         android:id="@+id/preview_container"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:background="@color/black"
-        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/status_strip"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/layout_live_mode_toggle"
-        app:layout_constraintBottom_toTopOf="@id/status_strip">
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/layout_live_mode_toggle">
 
         <android.opengl.GLSurfaceView
             android:id="@+id/gl_player_view"
@@ -30,59 +204,68 @@
             android:layout_height="match_parent"
             android:visibility="visible" />
 
-        <!-- Overlay for stream interrupted / offline state -->
+        <!-- Stream Status / Offline Overlay -->
         <LinearLayout
             android:id="@+id/stream_overlay"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#D0101418"
+            android:background="#E6080B0F"
             android:gravity="center"
             android:orientation="vertical"
+            android:paddingHorizontal="20dp"
             android:visibility="gone">
 
             <ProgressBar
                 android:id="@+id/pb_stream_loading"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:layout_marginBottom="12dp"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_marginBottom="8dp"
                 android:indeterminate="true"
-                android:indeterminateTint="@color/accent_teal"
+                android:indeterminateTint="@color/cockpit_accent"
                 android:visibility="gone" />
 
             <TextView
                 android:id="@+id/tv_stream_message"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:paddingHorizontal="24dp"
                 android:gravity="center"
+                android:lineSpacingExtra="2dp"
                 android:text="@string/live_connecting_to_stream_no_video_yet"
-                android:textSize="14sp"
-        android:textColor="@color/white"/>
+                android:textColor="@color/cockpit_text_secondary"
+                android:textSize="13sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_retry_stream"
                 style="@style/Widget.MaterialComponents.Button"
                 android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginTop="12dp"
-                android:backgroundTint="@color/surface_elevated"
-                android:minHeight="48dp"
+                android:layout_height="44dp"
+                android:layout_marginTop="10dp"
+                android:backgroundTint="@color/cockpit_accent"
+                android:elevation="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="44dp"
+                android:paddingHorizontal="18dp"
+                android:stateListAnimator="@null"
                 android:text="@string/btn_retry_connect"
-                android:textColor="@color/accent_teal"
-                app:cornerRadius="@dimen/radius_button" />
+                android:textAllCaps="false"
+                android:textColor="@color/cockpit_accent_on"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:cornerRadius="10dp" />
         </LinearLayout>
 
-        <!-- Speedometer HUD in top-left of video preview -->
+        <!-- TFT Precision Speedometer HUD (Top-left, unified single GPS display in split mode) -->
         <LinearLayout
             android:id="@+id/hud_container"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|start"
-            android:layout_margin="12dp"
-            android:background="@drawable/bg_status_badge"
+            android:layout_margin="10dp"
+            android:background="@drawable/bg_cockpit_hud"
             android:orientation="vertical"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp">
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp">
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -96,17 +279,19 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="monospace"
                     android:text="00"
-                    android:textColor="@color/white"
-                    android:textSize="18sp"
+                    android:textColor="@color/cockpit_text_primary"
+                    android:textSize="26sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
+                    android:layout_marginBottom="3dp"
                     android:text="@string/hud_speed_unit"
-                    android:textColor="@color/white"
-                    android:textSize="12sp" />
+                    android:textColor="@color/cockpit_text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
@@ -114,25 +299,26 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/hud_gps_searching"
-                android:textColor="@color/accent_teal"
-                android:textSize="@dimen/text_size_caption" />
+                android:textColor="@color/cockpit_accent"
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
             <!-- PiP visible recording dot & battery status -->
             <LinearLayout
                 android:id="@+id/hud_pip_status_container"
-                android:visibility="gone"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:visibility="gone">
 
                 <ImageView
                     android:id="@+id/iv_hud_record_dot"
                     android:layout_width="8dp"
                     android:layout_height="8dp"
-                    android:src="@drawable/ic_recording_dot"
-                    android:contentDescription="@string/live_recording_indicator" />
+                    android:contentDescription="@string/live_recording_indicator"
+                    android:src="@drawable/ic_recording_dot" />
 
                 <TextView
                     android:id="@+id/tv_hud_record_text"
@@ -141,7 +327,7 @@
                     android:layout_marginStart="4dp"
                     android:text="@string/live_not_recording"
                     android:textColor="@color/white"
-                    android:textSize="@dimen/text_size_caption" />
+                    android:textSize="12sp" />
 
                 <ImageView
                     android:id="@+id/iv_hud_battery_icon"
@@ -153,63 +339,101 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Fullscreen Switch Button in top-right of preview (48x48dp touch area) -->
+        <!-- Fullscreen Switch Button -->
         <ImageButton
             android:id="@+id/btn_fullscreen"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
             android:layout_gravity="top|end"
-            android:layout_margin="8dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_margin="10dp"
+            android:background="@drawable/bg_cockpit_hud"
             android:contentDescription="@string/action_enter_fullscreen"
-            android:padding="12dp"
+            android:padding="10dp"
             android:src="@drawable/ic_live_fullscreen"
-            app:tint="@color/white" />
+            app:tint="@color/cockpit_text_primary" />
     </FrameLayout>
 
-    <!-- Compact Dashcam Device Status Strip (Directly below preview, 32dp) -->
+    <!-- TFT Precision Telemetry & Split Divider Strip (38dp, sits cleanly between video & map in split mode) -->
     <LinearLayout
         android:id="@+id/status_strip"
         android:layout_width="0dp"
-        android:layout_height="32dp"
-        android:background="#B3101418"
+        android:layout_height="38dp"
+        android:background="@color/cockpit_surface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="10dp"
+        app:layout_constraintBottom_toTopOf="@id/layout_normal_controls"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/layout_normal_controls">
+        app:layout_constraintStart_toStartOf="parent">
 
-        <ImageView
-            android:id="@+id/iv_record_dot"
-            android:layout_width="10dp"
-            android:layout_height="10dp"
-            android:src="@drawable/ic_recording_dot"
-            android:contentDescription="@string/recording_active" />
+        <LinearLayout
+            android:id="@+id/rec_status_pill"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:background="@drawable/bg_cockpit_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp">
 
-        <TextView
-            android:id="@+id/tv_record_status"
+            <ImageView
+                android:id="@+id/iv_record_dot"
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:contentDescription="@string/recording_active"
+                android:src="@drawable/ic_recording_dot" />
+
+            <TextView
+                android:id="@+id/tv_record_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:fontFamily="monospace"
+                android:singleLine="true"
+                android:text="@string/recording_stopped"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <View
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
-            android:singleLine="true"
-            android:text="@string/recording_stopped"
-            android:textColor="@color/white"
-            android:textSize="12sp" />
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- Portrait Split Ratio Toggle Pill -->
+        <TextView
+            android:id="@+id/btn_split_ratio"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:layout_marginHorizontal="6dp"
+            android:background="@drawable/bg_cockpit_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:text="標準比例 ⇅"
+            android:textColor="@color/cockpit_text_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
         <LinearLayout
             android:id="@+id/battery_container"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="16dp"
+            android:layout_marginEnd="8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <ImageView
                 android:id="@+id/iv_battery_icon"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:contentDescription="@string/battery_cd_unknown"
                 android:src="@drawable/ic_battery_unknown" />
 
@@ -219,253 +443,39 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:singleLine="true"
-                android:visibility="gone"
                 android:text=""
-                android:textColor="@color/white"
-                android:textSize="12sp" />
+                android:textColor="@color/cockpit_text_primary"
+                android:textSize="12sp"
+                android:visibility="gone" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/tv_sd_status"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxWidth="110dp"
             android:singleLine="true"
-            android:textColor="@color/white"
             android:text="@string/sd_remaining_unknown"
+            android:textColor="@color/cockpit_text_secondary"
             android:textSize="12sp" />
     </LinearLayout>
 
-    <!-- Mode Toggle: Normal Preview vs Ride Mode -->
-    <LinearLayout
-        android:id="@+id/layout_live_mode_toggle"
-        android:layout_width="0dp"
-        android:layout_marginHorizontal="4dp"
-        android:gravity="center"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="0dp"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <ImageButton
-            android:id="@+id/btn_live_home" android:layout_width="48dp" android:layout_height="48dp"
-            android:padding="10dp" android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_live_back" android:contentDescription="@string/intro_skip"
-            app:tint="@color/text_secondary" />
-
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            android:id="@+id/toggle_live_mode"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            app:checkedButton="@id/btn_mode_normal"
-            app:selectionRequired="true"
-            app:singleSelection="true">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_mode_normal"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:minWidth="0dp"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="4dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="@string/live_video"
-                android:textSize="11sp"
-                android:backgroundTint="@color/transparent"
-                app:strokeWidth="0dp"
-                android:textColor="@color/text_secondary"
-                android:minHeight="48dp"
-                android:textAllCaps="false"
-                android:stateListAnimator="@null"
-                android:elevation="0dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_mode_split"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:minWidth="0dp"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="4dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="@string/live_split"
-                android:textSize="11sp"
-                android:backgroundTint="@color/transparent"
-                app:strokeWidth="0dp"
-                android:textColor="@color/text_secondary"
-                android:minHeight="48dp"
-                android:textAllCaps="false"
-                android:stateListAnimator="@null"
-                android:elevation="0dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_mode_map"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:minWidth="0dp"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="4dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="@string/live_map"
-                android:textSize="11sp"
-                android:backgroundTint="@color/transparent"
-                app:strokeWidth="0dp"
-                android:textColor="@color/text_secondary"
-                android:minHeight="48dp"
-                android:textAllCaps="false"
-                android:stateListAnimator="@null"
-                android:elevation="0dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_mode_ride"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:minWidth="0dp"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="4dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="@string/live_ride"
-                android:textSize="11sp"
-                android:backgroundTint="@color/transparent"
-                app:strokeWidth="0dp"
-                android:textColor="@color/text_secondary"
-                android:minHeight="48dp"
-                android:textAllCaps="false"
-                android:stateListAnimator="@null"
-                android:elevation="0dp" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
-    </LinearLayout>
-
-    <!-- Floating actions retain 48dp touch areas while their icons occupy 20dp. -->
-    <LinearLayout
-        android:id="@+id/layout_normal_controls"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_margin="8dp"
-        android:elevation="8dp"
-        android:orientation="vertical"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent">
-
-        <LinearLayout
-            android:id="@+id/action_buttons_container"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_toggle_recording"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="48dp" android:layout_height="48dp"
-                android:minWidth="0dp" android:minHeight="0dp"
-                android:padding="0dp" android:gravity="center"
-                android:insetTop="6dp" android:insetBottom="6dp"
-                android:insetLeft="6dp" android:insetRight="6dp"
-                android:text="" android:contentDescription="@string/btn_start_recording"
-                android:backgroundTint="#C0101418"
-                android:stateListAnimator="@null" android:elevation="0dp"
-                app:icon="@drawable/ic_recording_dot" app:iconSize="20dp"
-                app:iconPadding="0dp" app:iconGravity="textStart"
-                app:iconTint="@color/white" app:cornerRadius="20dp" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_snapshot"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="48dp" android:layout_height="48dp"
-                android:minWidth="0dp" android:minHeight="0dp"
-                android:padding="0dp" android:gravity="center"
-                android:insetTop="6dp" android:insetBottom="6dp"
-                android:insetLeft="6dp" android:insetRight="6dp"
-                android:text="" android:contentDescription="@string/btn_take_photo"
-                android:backgroundTint="#C0101418"
-                android:stateListAnimator="@null" android:elevation="0dp"
-                app:icon="@drawable/ic_camera_white" app:iconSize="20dp"
-                app:iconPadding="0dp" app:iconGravity="textStart"
-                app:iconTint="@color/white" app:cornerRadius="20dp" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_mark_live_event"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="80dp" android:layout_height="48dp"
-                android:minWidth="0dp" android:padding="0dp"
-                android:text="標記事件" android:textSize="13sp" android:textColor="@color/white"
-                android:backgroundTint="#B00020" android:textAllCaps="false" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_more_options"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="48dp" android:layout_height="48dp"
-                android:minWidth="0dp" android:minHeight="0dp"
-                android:padding="0dp" android:gravity="center"
-                android:insetTop="6dp" android:insetBottom="6dp"
-                android:insetLeft="6dp" android:insetRight="6dp"
-                android:text="" android:contentDescription="@string/btn_more_options"
-                android:backgroundTint="#C0101418"
-                android:stateListAnimator="@null" android:elevation="0dp"
-                app:icon="@drawable/ic_live_more" app:iconSize="20dp"
-                app:iconPadding="0dp" app:iconGravity="textStart"
-                app:iconTint="@color/white" app:cornerRadius="20dp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/live_view_actions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="12dp"
-            android:layout_marginTop="12dp"
-            android:orientation="horizontal"
-        android:visibility="gone">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_live_expand"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:layout_marginEnd="6dp"
-                android:text="@string/live_expand"
-                android:textSize="13sp"
-                android:textColor="@color/accent_teal"
-                app:cornerRadius="@dimen/radius_button"
-                app:strokeColor="@color/border_subtle" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_live_pip"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:layout_marginStart="6dp"
-                android:text="@string/live_pip"
-                android:textSize="13sp"
-                android:textColor="@color/text_secondary"
-                app:cornerRadius="@dimen/radius_button"
-                app:strokeColor="@color/border_subtle" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- Full GPS Ride Mode HUD (Speedometer Gauge + Altitude + Bearing + G-Force) -->
+    <!-- Full GPS Ride Mode HUD (Speedometer Gauge + Telemetry) -->
     <LinearLayout
         android:id="@+id/layout_ride_mode"
-        android:keepScreenOn="true"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:paddingBottom="64dp"
+        android:background="@color/cockpit_bg"
+        android:keepScreenOn="true"
         android:orientation="vertical"
-        android:background="@color/bg_dark"
+        android:paddingBottom="8dp"
         android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@id/layout_live_mode_toggle"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/layout_normal_controls"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        app:layout_constraintTop_toBottomOf="@id/status_strip">
 
-        <!-- Speed Gauge View (Center stage) -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -481,37 +491,34 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|center_horizontal"
-                android:layout_marginBottom="4dp"
+                android:layout_marginBottom="6dp"
                 android:text="@string/live_source_phone_gps"
-                android:textColor="@color/text_secondary"
-                android:textSize="@dimen/text_size_caption" />
+                android:textColor="@color/cockpit_text_secondary"
+                android:textSize="12sp" />
         </FrameLayout>
 
-        <!-- Metric Cards: Altitude, Ascent, Bearing, G-Force -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="12dp"
-            android:layout_marginBottom="12dp"
-            android:orientation="horizontal">
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_cockpit_hud"
+            android:orientation="horizontal"
+            android:paddingVertical="10dp">
 
-            <!-- 1. Altitude -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginEnd="4dp"
-
                 android:gravity="center"
-                android:orientation="vertical"
-                android:paddingVertical="4dp">
+                android:orientation="vertical">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/live_altitude"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="@dimen/text_size_caption" />
+                    android:textColor="@color/cockpit_text_secondary"
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/tv_ride_altitude"
@@ -519,28 +526,24 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="-- m"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp"
+                    android:textColor="@color/cockpit_text_primary"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- 2. Ascent -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginHorizontal="4dp"
-
                 android:gravity="center"
-                android:orientation="vertical"
-                android:paddingVertical="4dp">
+                android:orientation="vertical">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/live_ascent"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="@dimen/text_size_caption" />
+                    android:textColor="@color/cockpit_text_secondary"
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/tv_ride_ascent"
@@ -548,28 +551,24 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="+0 m"
-                    android:textColor="@color/accent_teal"
-                    android:textSize="14sp"
+                    android:textColor="@color/cockpit_accent"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- 3. Bearing / Compass -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginHorizontal="4dp"
-
                 android:gravity="center"
-                android:orientation="vertical"
-                android:paddingVertical="4dp">
+                android:orientation="vertical">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/live_heading"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="@dimen/text_size_caption" />
+                    android:textColor="@color/cockpit_text_secondary"
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/tv_ride_bearing"
@@ -577,28 +576,24 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="--°"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp"
+                    android:textColor="@color/cockpit_text_primary"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- 4. Acceleration G-Force -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="4dp"
-
                 android:gravity="center"
-                android:orientation="vertical"
-                android:paddingVertical="4dp">
+                android:orientation="vertical">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/ride_gforce_short"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="@dimen/text_size_caption" />
+                    android:textColor="@color/cockpit_text_secondary"
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/tv_ride_gforce"
@@ -606,161 +601,402 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="-- G"
-                    android:textColor="@color/warning_yellow"
-                    android:textSize="14sp"
+                    android:textColor="@color/cockpit_idle_bg"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Google Maps Container (For Split & Map modes) -->
+    <!-- Built-in Google Maps Container (TFT Dark Styled + Right-Edge Glove Controls) -->
     <FrameLayout
         android:id="@+id/map_container"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@id/layout_live_mode_toggle"
-        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/layout_normal_controls"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/status_strip">
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/status_strip">
 
         <com.google.android.gms.maps.MapView
             android:id="@+id/map_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-        <com.google.android.material.button.MaterialButton android:id="@+id/btn_map_type"
-            style="@style/Widget.MaterialComponents.Button" android:layout_width="wrap_content" android:layout_height="48dp"
-            android:layout_gravity="top|end" android:layout_margin="10dp" android:text="@string/live_satellite"
-            android:backgroundTint="@color/surface_dark" android:textColor="@color/text_primary" app:cornerRadius="24dp"
-                android:visibility="gone" />
+        <!-- Hidden legacy buttons retained for viewBinding compatibility -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_map_type"
+            style="@style/Widget.MaterialComponents.Button"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:text="@string/live_satellite"
+            android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_map_destination"
             style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="48dp" android:layout_height="48dp"
-            android:layout_gravity="top|end" android:layout_margin="4dp"
-            android:padding="0dp" android:minWidth="0dp" android:minHeight="0dp"
-            android:insetTop="6dp" android:insetBottom="6dp"
-            android:insetLeft="6dp" android:insetRight="6dp"
-            android:text="" android:contentDescription="@string/navigation_title"
-            android:backgroundTint="#C0101418" android:stateListAnimator="@null"
-            app:icon="@drawable/ic_live_navigation" app:iconSize="20dp"
-            app:iconPadding="0dp" app:iconGravity="textStart"
-            app:iconTint="@color/white" app:cornerRadius="20dp" />
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
 
-        <!-- Floating map header badge: Phone GPS status & Latency disclaimer -->
+        <!-- Map GPS Badge (Shown ONLY in pure Map mode to avoid duplicate HUD in Split mode) -->
         <LinearLayout
             android:id="@+id/map_disclaimer_badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|start"
-            android:layout_margin="6dp"
-            android:background="@drawable/bg_status_badge"
+            android:layout_margin="10dp"
+            android:background="@drawable/bg_cockpit_hud"
             android:orientation="vertical"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="4dp">
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp">
 
             <TextView
                 android:id="@+id/tv_map_gps_info"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/live_phone_gps_not_frame_synced_with"
-                android:textColor="@color/accent_teal"
-                android:textSize="10sp"
+                android:textColor="@color/cockpit_accent"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_map_speed_info"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFamily="monospace"
                 android:text="@string/live_speed_km_h_accuracy_m"
-                android:textColor="@color/text_secondary"
-                android:textSize="10sp" />
+                android:textColor="@color/cockpit_text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Floating map controls: Re-center & Clear Trajectory & Quick Actions -->
+        <!-- Right-Edge Glove-Friendly Map Control Rail (Zoom +/-, 3D Heading-Up, Traffic, Re-center) -->
         <LinearLayout
+            android:id="@+id/map_control_rail"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
-            android:layout_marginEnd="12dp"
-            android:layout_marginBottom="64dp"
-            android:orientation="horizontal"
-            android:gravity="end">
+            android:layout_gravity="center_vertical|end"
+            android:layout_marginEnd="10dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
 
-            <!-- Floating Record Action Button on Map -->
-            <com.google.android.material.floatingactionbutton.FloatingActionButton
-                android:id="@+id/fab_map_record"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:contentDescription="@string/btn_start_recording_compact"
-                app:backgroundTint="@color/accent_teal"
-                app:fabSize="mini"
-                app:srcCompat="@drawable/ic_recording_dot"
-                app:tint="@color/bg_dark"
-                android:visibility="gone" />
-
-            <!-- Floating Snapshot Action Button on Map -->
-            <com.google.android.material.floatingactionbutton.FloatingActionButton
-                android:id="@+id/fab_map_snapshot"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:contentDescription="@string/btn_take_photo"
-                app:backgroundTint="@color/surface_elevated"
-                app:fabSize="mini"
-                app:srcCompat="@drawable/ic_camera_white"
-                app:tint="@color/text_primary"
-                android:visibility="gone" />
-
-            <!-- Floating Clear Trajectory Button -->
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_map_clear_trajectory"
+                android:id="@+id/btn_map_zoom_in"
                 style="@style/Widget.MaterialComponents.Button"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginBottom="8dp"
-                android:backgroundTint="@color/surface_dark"
-                android:paddingHorizontal="10dp"
-                android:text="@string/live_reset_route"
-                android:textColor="@color/text_secondary"
-                android:textSize="@dimen/text_size_caption"
-                app:cornerRadius="18dp"
-                app:strokeColor="@color/border_subtle"
-                app:strokeWidth="1dp"
-                android:visibility="gone" />
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:backgroundTint="@color/hud_scrim"
+                android:contentDescription="放大地圖"
+                android:elevation="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:stateListAnimator="@null"
+                android:text="＋"
+                android:textColor="@color/cockpit_text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                app:cornerRadius="12dp"
+                app:strokeColor="@color/cockpit_border"
+                app:strokeWidth="1dp" />
 
-            <!-- Floating Follow / Center Location Button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_map_zoom_out"
+                style="@style/Widget.MaterialComponents.Button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="@color/hud_scrim"
+                android:contentDescription="縮小地圖"
+                android:elevation="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:stateListAnimator="@null"
+                android:text="－"
+                android:textColor="@color/cockpit_text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                app:cornerRadius="12dp"
+                app:strokeColor="@color/cockpit_border"
+                app:strokeWidth="1dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_map_heading"
+                style="@style/Widget.MaterialComponents.Button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="@color/hud_scrim"
+                android:contentDescription="切換車頭朝上或正北朝上"
+                android:elevation="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:stateListAnimator="@null"
+                android:text="3D"
+                android:textAllCaps="false"
+                android:textColor="@color/cockpit_accent"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                app:cornerRadius="12dp"
+                app:strokeColor="@color/cockpit_accent"
+                app:strokeWidth="1dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_map_traffic"
+                style="@style/Widget.MaterialComponents.Button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="@color/hud_scrim"
+                android:contentDescription="即時交通路況開關"
+                android:elevation="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:stateListAnimator="@null"
+                android:text="路況"
+                android:textAllCaps="false"
+                android:textColor="@color/cockpit_accent"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                app:cornerRadius="12dp"
+                app:strokeColor="@color/cockpit_accent"
+                app:strokeWidth="1dp" />
+
             <com.google.android.material.floatingactionbutton.FloatingActionButton
                 android:id="@+id/fab_map_center"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
                 android:contentDescription="@string/live_my_location"
-                app:backgroundTint="@color/surface_elevated"
-                app:fabSize="mini"
-                app:ensureMinTouchTargetSize="true"
+                app:backgroundTint="@color/cockpit_surface_elevated"
+                app:borderWidth="1dp"
+                app:elevation="2dp"
+                app:fabCustomSize="44dp"
                 app:srcCompat="@drawable/ic_my_location"
-                app:tint="@color/accent_teal" />
+                app:tint="@color/cockpit_accent" />
         </LinearLayout>
 
-        <!-- Dual-Network Notice Banner -->
+        <!-- Hidden legacy map controls retained for binding compatibility -->
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fab_map_record"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fab_map_snapshot"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_map_clear_trajectory"
+            style="@style/Widget.MaterialComponents.Button"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/tv_map_notice"
             android:layout_width="wrap_content"
-            android:maxWidth="160dp"
-            android:layout_marginStart="8dp"
-            android:layout_marginBottom="8dp"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|start"
-            android:background="@color/surface_dark"
+            android:layout_marginStart="10dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_cockpit_hud"
             android:gravity="center"
-            android:paddingVertical="3dp"
+            android:maxWidth="210dp"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="5dp"
             android:text="@string/live_recorder_uses_wi_fi_maps_need"
-            android:textColor="@color/text_secondary"
-            android:textSize="10sp"
+            android:textColor="@color/cockpit_text_primary"
+            android:textSize="11sp"
             android:visibility="gone" />
     </FrameLayout>
+
+    <!-- Restrained Precision TFT Cockpit Dock (54dp, 100% Built-in Controls) -->
+    <LinearLayout
+        android:id="@+id/layout_normal_controls"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/cockpit_surface"
+        android:elevation="8dp"
+        android:orientation="vertical"
+        android:paddingHorizontal="10dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="10dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <LinearLayout
+            android:id="@+id/action_buttons_container"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <!-- 1. Recording Control (Tap to start; long-press to stop) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_toggle_recording"
+                style="@style/Widget.MaterialComponents.Button"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1.05"
+                android:backgroundTint="@color/cockpit_surface_elevated"
+                android:contentDescription="@string/btn_start_recording"
+                android:elevation="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="6dp"
+                android:stateListAnimator="@null"
+                android:text="錄影"
+                android:textAllCaps="false"
+                android:textColor="@color/cockpit_text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:cornerRadius="12dp"
+                app:icon="@drawable/ic_recording_dot"
+                app:iconGravity="textStart"
+                app:iconPadding="5dp"
+                app:iconSize="15dp"
+                app:iconTint="@color/cockpit_text_secondary"
+                app:strokeColor="@color/cockpit_border"
+                app:strokeWidth="1dp" />
+
+            <!-- Hidden snapshot button kept for binding compatibility -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_snapshot"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:contentDescription="@string/btn_take_photo"
+                android:visibility="gone" />
+
+            <!-- 2. Mark Event (Restrained precision dark-crimson border & high-contrast label) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_mark_live_event"
+                style="@style/Widget.MaterialComponents.Button"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1.35"
+                android:backgroundTint="@color/cockpit_mark_bg"
+                android:elevation="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="8dp"
+                android:stateListAnimator="@null"
+                android:text="標記事件"
+                android:textAllCaps="false"
+                android:textColor="@color/cockpit_text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:cornerRadius="12dp"
+                app:strokeColor="@color/cockpit_mark_stroke"
+                app:strokeWidth="1.5dp" />
+
+            <!-- 3. Built-in Map Style Quick Cycle (夜圖 / 日圖 / 衛星) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_live_nav_quick"
+                style="@style/Widget.MaterialComponents.Button"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="0.95"
+                android:backgroundTint="@color/cockpit_surface_elevated"
+                android:contentDescription="切換內建地圖樣式"
+                android:elevation="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="6dp"
+                android:stateListAnimator="@null"
+                android:text="夜圖"
+                android:textAllCaps="false"
+                android:textColor="@color/cockpit_accent"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:cornerRadius="12dp"
+                app:strokeColor="@color/cockpit_border"
+                app:strokeWidth="1dp" />
+
+            <!-- 4. Cockpit Tools Drawer -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_more_options"
+                style="@style/Widget.MaterialComponents.Button"
+                android:layout_width="50dp"
+                android:layout_height="54dp"
+                android:backgroundTint="@color/cockpit_surface_elevated"
+                android:contentDescription="@string/btn_more_options"
+                android:elevation="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:padding="0dp"
+                android:stateListAnimator="@null"
+                android:text=""
+                app:cornerRadius="12dp"
+                app:icon="@drawable/ic_live_more"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconSize="22dp"
+                app:iconTint="@color/cockpit_text_primary"
+                app:strokeColor="@color/cockpit_border"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/live_view_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_live_expand"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="@string/live_expand"
+                android:textColor="@color/cockpit_accent"
+                android:textSize="13sp"
+                app:cornerRadius="@dimen/radius_button"
+                app:strokeColor="@color/cockpit_border" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_live_pip"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="@string/live_pip"
+                android:textColor="@color/cockpit_text_secondary"
+                android:textSize="13sp"
+                app:cornerRadius="@dimen/radius_button"
+                app:strokeColor="@color/cockpit_border" />
+        </LinearLayout>
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

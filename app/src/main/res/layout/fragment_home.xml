@@ -4,17 +4,18 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:background="@color/bg_dark">
+    android:background="@color/bg_dark"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="@dimen/space_20"
-        android:paddingBottom="@dimen/space_24">
+        android:paddingHorizontal="16dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="24dp">
 
-        <!-- 54dp Compact Header (D02 / D05 / D11) -->
+        <!-- Compact Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="48dp"
@@ -26,100 +27,67 @@
                 android:layout_width="0dp"
                 android:layout_height="@dimen/touch_target_min"
                 android:layout_weight="1"
-                android:gravity="center_vertical"
-                android:text="@string/home_title_my_dashcam"
-                android:textSize="14sp"
-                android:textColor="@color/text_primary"
                 android:background="?attr/selectableItemBackground"
                 android:clickable="true"
+                android:contentDescription="@string/home_title_my_dashcam"
+                android:ellipsize="end"
                 android:focusable="true"
-                android:contentDescription="@string/home_title_my_dashcam" />
+                android:gravity="center_vertical"
+                android:maxLines="1"
+                android:text="@string/home_title_my_dashcam"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_add_recorder"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
                 android:layout_width="@dimen/touch_target_min"
                 android:layout_height="@dimen/touch_target_min"
+                android:contentDescription="@string/home_action_add_recorder_desc"
                 android:minWidth="@dimen/touch_target_min"
                 android:padding="0dp"
                 android:text="@string/home_action_add_recorder"
-                android:textSize="24sp"
                 android:textColor="@color/accent_blue"
-                android:contentDescription="@string/home_action_add_recorder_desc" />
+                android:textSize="24sp" />
         </LinearLayout>
 
-        <!-- Empty Device Guidance State (Visible when no devices exist) -->
-        <LinearLayout
-            android:id="@+id/layout_empty_guidance"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:paddingTop="@dimen/space_16"
-            android:paddingBottom="@dimen/space_20"
-            android:orientation="vertical"
-            android:visibility="gone"
-            tools:visibility="gone">
-
-            <ImageView
-                android:layout_width="140dp"
-                android:layout_height="110dp"
-                android:src="@drawable/ic_recorder_hero"
-                android:contentDescription="@string/home_hero_desc" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_12"
-                android:text="@string/home_headline_ready"
-                android:textSize="@dimen/text_size_h2"
-                android:textStyle="bold"
-                android:textColor="@color/text_primary" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_4"
-                android:text="@string/home_subhead_guide"
-                android:textSize="@dimen/text_size_sub"
-                android:textColor="@color/text_secondary" />
-        </LinearLayout>
-
-        <!-- Primary Active DashCam Card (Review Section 4: Device Card) -->
+        <!-- Hero Card: DashCam Mount Launch Center -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card_home_device"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_8"
-            app:cardCornerRadius="@dimen/radius_card"
+            android:layout_marginTop="8dp"
             app:cardBackgroundColor="@color/surface_dark"
-            app:strokeWidth="1dp"
-            app:strokeColor="@color/border_subtle">
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/border_subtle"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:padding="12dp"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:padding="16dp">
 
-                <!-- Header Row: Small Device Silhouette + Name/Status -->
+                <!-- Device Identity + Status Pill -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <!-- Small Brand Silhouette Graphic (Review Section 4: Do not hide device illustration) -->
                     <ImageView
                         android:id="@+id/iv_card_device_icon"
                         android:layout_width="32dp"
                         android:layout_height="28dp"
-                        android:src="@drawable/ic_recorder_hero"
-                        android:contentDescription="@null" />
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_recorder_hero" />
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/space_12"
+                        android:layout_marginStart="12dp"
                         android:layout_weight="1"
                         android:orientation="vertical">
 
@@ -127,60 +95,56 @@
                             android:id="@+id/tv_home_device"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/home_device_none"
-                            android:textSize="18sp"
-                            android:maxLines="1"
                             android:ellipsize="end"
-                            android:textStyle="bold"
-                            android:textColor="@color/text_primary" />
+                            android:maxLines="1"
+                            android:text="@string/home_device_none"
+                            android:textColor="@color/text_primary"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/tv_home_connection"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:maxLines="1"
                             android:ellipsize="end"
+                            android:maxLines="1"
                             android:text="@string/home_device_none_desc"
-                            android:textSize="@dimen/text_size_sub"
-                            android:textColor="@color/text_secondary" />
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp" />
                     </LinearLayout>
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_home_connect"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="0dp"
-                    android:text="@string/home_action_add"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    app:cornerRadius="@dimen/radius_button"
-                    android:backgroundTint="@color/transparent"
-                    android:textColor="@color/accent_blue"
-                    app:strokeWidth="0dp"
-                    android:textAllCaps="false"
-                    android:stateListAnimator="@null"
-                    android:elevation="0dp"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:paddingHorizontal="8dp" />
+
+                    <TextView
+                        android:id="@+id/tv_home_rec_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_status_badge"
+                        android:maxLines="1"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="5dp"
+                        android:text="離線"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Telemetry Row: Battery & SD Status (Review Section 4 & D09) -->
+                <!-- Telemetry Strip: Battery & SD -->
                 <LinearLayout
                     android:id="@+id/layout_device_telemetry"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-
-                    android:paddingHorizontal="0dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_status_badge"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:layout_marginTop="6dp"
-                    android:paddingVertical="4dp">
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="8dp">
 
-                    <!-- Battery info with clean text & accessibility (D09) -->
                     <LinearLayout
                         android:layout_width="0dp"
-                        android:layout_weight="1"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
@@ -188,310 +152,519 @@
                             android:id="@+id/iv_telemetry_battery"
                             android:layout_width="18dp"
                             android:layout_height="18dp"
-                            android:src="@drawable/ic_battery_unknown"
-                            android:contentDescription="@null" />
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_battery_unknown" />
 
                         <TextView
                             android:id="@+id/tv_home_battery"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/space_4"
-                            android:textSize="@dimen/text_size_sub"
+                            android:layout_marginStart="6dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:textColor="@color/text_primary"
+                            android:textSize="13sp"
                             tools:text="電量 4/4" />
                     </LinearLayout>
 
-                    <!-- SD info with clean text & capacity (D09) -->
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="16dp"
+                        android:layout_marginHorizontal="8dp"
+                        android:background="@color/border_subtle" />
+
                     <LinearLayout
                         android:layout_width="0dp"
-                        android:layout_weight="1"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1.2"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <ImageView
                             android:layout_width="18dp"
                             android:layout_height="18dp"
+                            android:contentDescription="@null"
                             android:src="@drawable/ic_storage_normal"
-                            app:tint="@color/text_secondary"
-                            android:contentDescription="@null" />
+                            app:tint="@color/text_secondary" />
 
                         <TextView
                             android:id="@+id/tv_home_sd"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/space_4"
-                            android:textSize="@dimen/text_size_sub"
-                            android:textColor="@color/text_primary"
+                            android:layout_marginStart="6dp"
+                            android:ellipsize="end"
                             android:maxLines="2"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
                             tools:text="SD：可錄 120 分" />
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Primary Action CTA (Review Section 3: Solid Cool Blue Button) -->
+                <!-- Primary Launch Actions (Glove-friendly 52dp) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal">
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_home_connect"
+                        style="@style/Widget.MaterialComponents.Button"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1.15"
+                        android:backgroundTint="@color/accent_blue"
+                        android:elevation="0dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingHorizontal="10dp"
+                        android:stateListAnimator="@null"
+                        android:text="@string/recovery_wifi_settings"
+                        android:textAllCaps="false"
+                        android:textColor="@color/accent_blue_dark"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_home_secondary_action"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/surface_elevated"
+                        android:elevation="0dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingHorizontal="10dp"
+                        android:stateListAnimator="@null"
+                        android:text="座艙畫面"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp"
+                        app:strokeColor="@color/border_subtle"
+                        app:strokeWidth="1dp" />
+                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Riding Map Card (Review Section 4: Map Entry, Always accessible offline) -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/btn_home_map"
+        <!-- Empty Guidance (shown only as subtle tip when no device saved yet) -->
+        <TextView
+            android:id="@+id/layout_empty_guidance"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_16"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="@string/home_subhead_guide"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <!-- Section: Riding Cockpit & Alerts -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:paddingStart="2dp"
+            android:text="上路座艙"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <!-- Split View / Built-in Map Cockpit (Highlighted primary riding entry) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btn_home_map"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/surface_dark"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/card_stroke_focused"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_live_navigation"
+                        app:tint="@color/accent_blue" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="畫面＋地圖"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="支架即時與導航"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Silent Speed Camera Alert -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btn_home_speed_camera"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/surface_dark"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/border_subtle"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_my_location"
+                            app:tint="@color/accent_blue" />
+
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/tv_home_speed_camera_badge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_status_badge"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="2dp"
+                            android:text="待命"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="測速提醒"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_home_speed_camera_status"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="全程靜音浮窗"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- Post-Ride Events Center Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/btn_home_marked_events"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
             android:clickable="true"
             android:focusable="true"
-            app:cardCornerRadius="@dimen/radius_card"
             app:cardBackgroundColor="@color/surface_dark"
-            app:strokeWidth="1dp"
-            app:strokeColor="@color/border_subtle">
+            app:cardCornerRadius="14dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/border_subtle"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:padding="@dimen/space_16"
-                android:gravity="center_vertical">
-
-                <ImageView
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
-                    android:src="@drawable/ic_my_location"
-                    app:tint="@color/accent_blue"
-                    android:contentDescription="@null" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="14dp">
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="@dimen/space_12"
                     android:orientation="vertical">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/home_map_title"
-                        android:textSize="@dimen/text_size_h2"
-                        android:textStyle="bold"
-                        android:textColor="@color/text_primary" />
+                        android:text="事件中心"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tv_home_marked_events_sub"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/home_map_desc"
-                        android:textSize="@dimen/text_size_caption"
                         android:layout_marginTop="2dp"
-                        android:textColor="@color/text_secondary" />
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="停車後整理標記片段與證據"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
                 </LinearLayout>
 
-                <!-- Neutral Chevron (D01: Neutral arrows, not accent) -->
+                <TextView
+                    android:id="@+id/tv_home_marked_events_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_status_badge"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="0 筆"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="›"
-                    android:textSize="22sp"
-                    android:textColor="@color/text_secondary" />
+                    android:textColor="@color/text_secondary"
+                    android:textSize="22sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Quick Access Shortcuts (Review Section 4: Local Video & Downloads) -->
-        <LinearLayout
+        <!-- Section: Riding Tools (Compact 2x2, no duplicate bottom-nav items) -->
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_12"
-            android:orientation="horizontal">
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/btn_home_local_album"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="@dimen/space_4"
-                android:clickable="true"
-                android:focusable="true"
-                app:cardCornerRadius="@dimen/radius_card"
-                app:cardBackgroundColor="@color/surface_dark"
-                app:strokeWidth="1dp"
-                app:strokeColor="@color/border_subtle">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:padding="@dimen/space_12"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/home_quick_album"
-                        android:textSize="@dimen/text_size_body"
-                        android:textStyle="bold"
-                        android:textColor="@color/text_primary" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/home_quick_album_desc"
-                        android:textSize="@dimen/text_size_caption"
-                        android:layout_marginTop="2dp"
-                        android:textColor="@color/text_secondary" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/btn_home_downloads"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginStart="@dimen/space_4"
-                android:clickable="true"
-                android:focusable="true"
-                app:cardCornerRadius="@dimen/radius_card"
-                app:cardBackgroundColor="@color/surface_dark"
-                app:strokeWidth="1dp"
-                app:strokeColor="@color/border_subtle">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:padding="@dimen/space_12"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/home_quick_downloads"
-                        android:textSize="@dimen/text_size_body"
-                        android:textStyle="bold"
-                        android:textColor="@color/text_primary" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/downloads_guide"
-                        android:textSize="@dimen/text_size_caption"
-                        android:layout_marginTop="2dp"
-                        android:textColor="@color/text_secondary" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:paddingStart="2dp"
+            android:text="騎乘工具"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_8"
             android:orientation="horizontal">
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btn_home_rides"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
+                android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:layout_marginEnd="@dimen/space_4"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardCornerRadius="@dimen/radius_card"
                 app:cardBackgroundColor="@color/surface_dark"
-                app:strokeWidth="1dp"
-                app:strokeColor="@color/border_subtle">
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/border_subtle"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:padding="@dimen/space_12"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="12dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/ride_title"
-                        android:textSize="@dimen/text_size_body"
-                        android:textStyle="bold"
-                        android:textColor="@color/text_primary" />
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
                         android:text="@string/home_rides_desc"
-                        android:textSize="@dimen/text_size_caption"
-                        android:textColor="@color/text_secondary" />
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btn_home_rain"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/surface_dark"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/border_subtle"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/rain_title"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="雨滴防誤觸鎖定"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btn_home_maintenance"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
+                android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:layout_marginStart="@dimen/space_4"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardCornerRadius="@dimen/radius_card"
                 app:cardBackgroundColor="@color/surface_dark"
-                app:strokeWidth="1dp"
-                app:strokeColor="@color/border_subtle">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:padding="@dimen/space_12" android:orientation="vertical">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/maintenance_title" android:textSize="@dimen/text_size_body"
-                        android:textStyle="bold" android:textColor="@color/text_primary" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp" android:text="@string/maintenance_home_hint"
-                        android:textSize="@dimen/text_size_caption" android:textColor="@color/text_secondary" />
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/border_subtle"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/maintenance_title"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/maintenance_home_hint"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btn_home_backup"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/surface_dark"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/border_subtle"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/backup_title"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="紀錄匯出與還原"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_12"
-            app:cardCornerRadius="@dimen/radius_card" app:cardElevation="0dp"
-            app:cardBackgroundColor="@color/surface_dark"
-            app:strokeWidth="1dp" app:strokeColor="@color/border_subtle">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:gravity="center_vertical" android:orientation="horizontal">
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_home_rain" style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="0dp" android:layout_weight="1" android:layout_height="52dp"
-                    android:minWidth="0dp" android:insetTop="0dp" android:insetBottom="0dp"
-                    android:paddingHorizontal="8dp" android:text="@string/rain_title"
-                    android:textSize="12sp" android:textAllCaps="false" android:textColor="@color/text_secondary"
-                    app:icon="@drawable/ic_live_rain" app:iconSize="18dp" app:iconPadding="6dp"
-                    app:iconGravity="textStart" app:iconTint="@color/text_secondary" />
-                <View android:layout_width="1dp" android:layout_height="20dp" android:background="@color/border_subtle" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_home_backup" style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="0dp" android:layout_weight="1" android:layout_height="52dp"
-                    android:minWidth="0dp" android:insetTop="0dp" android:insetBottom="0dp"
-                    android:paddingHorizontal="8dp" android:text="@string/backup_title"
-                    android:textSize="12sp" android:textAllCaps="false" android:textColor="@color/text_secondary"
-                    app:icon="@drawable/ic_tab_downloads" app:iconSize="18dp" app:iconPadding="6dp"
-                    app:iconGravity="textStart" app:iconTint="@color/text_secondary" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_home_speed_camera"
-            android:layout_width="match_parent" android:layout_height="56dp"
-            android:layout_marginTop="@dimen/space_12"
-            android:text="測速提醒 · 靜音浮動提示"
-            android:textAllCaps="false" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_home_marked_events"
-            android:layout_width="match_parent" android:layout_height="56dp"
-            android:layout_marginTop="@dimen/space_12"
-            android:text="已標記事件 · 下載與製作檢舉資料"
-            android:textAllCaps="false" />
 
         <!-- Brand Footer -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_24"
-            android:text="@string/home_brand_footer"
+            android:layout_marginTop="20dp"
             android:gravity="center"
-            android:textSize="@dimen/text_size_caption"
-            android:textColor="@color/text_disabled" />
+            android:text="@string/home_brand_footer"
+            android:textColor="@color/text_disabled"
+            android:textSize="12sp" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

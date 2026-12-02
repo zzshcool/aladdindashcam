@@ -243,7 +243,20 @@ class ReportDraftEditor(private val activity: AppCompatActivity, private val sou
                 if (persist()) { (activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("檢舉草稿", reportText())); Toast.makeText(activity, "已複製", Toast.LENGTH_SHORT).show() }
             } })
             val status = TextView(activity); body.addView(status)
-            body.addView(Button(activity).apply { text = "匯出草稿與附件 ZIP"; setOnClickListener {
+            var exportConfirmed = false
+            lateinit var reviewExport: Button
+            body.addView(Button(activity).apply { reviewExport = this; text = "3 · 確認與匯出"; setOnClickListener {
+                if (!exportConfirmed) {
+                    val missing = fields.filter { (name, input) -> name in listOf("違規時間", "違規地點（道路／路口／方向）", "車牌號碼", "違規事項與經過") && input.text.isNullOrBlank() }.keys
+                    AlertDialog.Builder(activity).setTitle("確認證據與檢舉資料")
+                        .setMessage(reportText() + "\n\n附件：${attachments.length()} 件" +
+                            (if (missing.isNotEmpty()) "\n尚未填寫：${missing.joinToString()}" else "") +
+                            "\n匯出僅製作檔案，仍需至檢舉網站提交。")
+                        .setNegativeButton("返回修改", null)
+                        .setPositiveButton("確認匯出") { _, _ -> exportConfirmed = true; performClick() }.show()
+                    return@setOnClickListener
+                }
+                exportConfirmed = false
                 if (!persist()) return@setOnClickListener
                 val text = reportText(); val json = draft.toString(2)
                 val files = (0 until attachments.length()).map { File(attachments.getJSONObject(it).getString("path")) }
@@ -267,7 +280,7 @@ class ReportDraftEditor(private val activity: AppCompatActivity, private val sou
             } })
             val dialog = AlertDialog.Builder(activity).setTitle("檢舉草稿")
                 .setView(ScrollView(activity).apply { addView(body) })
-                .setPositiveButton("儲存草稿", null).setNegativeButton("返回", null).create()
+                .setPositiveButton("下一步 · 確認", null).setNeutralButton("儲存草稿", null).setNegativeButton("返回證據", null).create()
             body.addView(Button(activity).apply {
                 text = "刪除此草稿"
                 setOnClickListener {
@@ -281,9 +294,13 @@ class ReportDraftEditor(private val activity: AppCompatActivity, private val sou
                         }.show()
                 }
             })
-            dialog.setOnShowListener { dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                if (persist()) { Toast.makeText(activity, "草稿已儲存", Toast.LENGTH_SHORT).show(); dialog.dismiss() }
-            } }
+            dialog.setOnShowListener {
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { reviewExport.performClick() }
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                    if (persist()) { Toast.makeText(activity, "草稿已儲存", Toast.LENGTH_SHORT).show(); dialog.dismiss() }
+                }
+                dialog.window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
+            }
             var gpsJob: Job? = null
             val autosave = object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}

@@ -57,16 +57,23 @@ class LiveFragment : Fragment() {
     private var phoneMarker: Marker? = null
     private var trajectoryPolyline: Polyline? = null
     private var isMapFollowEnabled = true
-    private var selectedModeId = R.id.btn_mode_normal
+    private var selectedModeId = R.id.btn_mode_split
     private var pendingModeId: Int? = null
     private var mapLoaded = false
     private var mapRequested = false
     private var hasSavedMapCamera = false
     private var savedMapType = GoogleMap.MAP_TYPE_NORMAL
+    private var mapStyleMode = 0 // 0=dark TFT, 1=day, 2=satellite
+    private var isHeadingUp = true
+    private var isTrafficEnabled = true
+    private var splitRatioPreset = 0 // 0=16:9, 1=map-focus, 2=video-focus
     private var lastMapStatus: GpsStatus? = null
     private var mapLoadJob: Job? = null
     private var takingPhoto = false
-    private var navigationDialog: androidx.appcompat.app.AlertDialog? = null
+    private var navigationDialog: android.app.Dialog? = null
+    private var toolsSheet: com.google.android.material.bottomsheet.BottomSheetDialog? = null
+    private var streamRetryJob: Job? = null
+    private var streamRetryAttempt = 0
     private var pendingDestination: String? = null
     private var pendingArrivalTarget: android.location.Address? = null
     private var destinationLookupJob: Job? = null
@@ -92,13 +99,57 @@ class LiveFragment : Fragment() {
 
     private fun applyLiveMode() {
         if (_binding == null) return
+        val density = resources.displayMetrics.density
         if (isSystemNavigationWindow()) {
             binding.layoutLiveModeToggle.visibility = View.GONE
-            binding.hudContainer.visibility = View.GONE
+            binding.hudContainer.visibility = View.VISIBLE
             binding.btnFullscreen.visibility = View.GONE
+            binding.previewContainer.visibility = View.VISIBLE
+            binding.mapContainer.visibility = View.GONE
+            binding.layoutRideMode.visibility = View.GONE
             binding.statusStrip.visibility = View.VISIBLE
             binding.layoutNormalControls.visibility = View.VISIBLE
-            updatePreviewGeometry(true)
+            val riding = com.aladdin.dashcam.gps.RideRepository.get(requireContext()).activeId.value != null
+            binding.btnLiveNavQuick.visibility = if (riding) View.VISIBLE else View.GONE
+            binding.statusStrip.layoutParams = binding.statusStrip.layoutParams.apply {
+                height = (34 * density).toInt()
+            }
+            binding.recStatusPill.layoutParams = binding.recStatusPill.layoutParams.apply {
+                height = (24 * density).toInt()
+            }
+            val splitDockHeight = (48 * density).toInt()
+            binding.actionButtonsContainer.layoutParams = binding.actionButtonsContainer.layoutParams.apply {
+                height = splitDockHeight
+            }
+            for (btnId in intArrayOf(R.id.btn_toggle_recording, R.id.btn_mark_live_event, R.id.btn_live_nav_quick, R.id.btn_more_options)) {
+                val b = binding.root.findViewById<View>(btnId)
+                b.layoutParams = b.layoutParams.apply { height = splitDockHeight }
+            }
+            binding.layoutNormalControls.setPadding(
+                (10 * density).toInt(), (4 * density).toInt(), (10 * density).toInt(), (6 * density).toInt()
+            )
+            val constraints = ConstraintSet().apply { clone(binding.root) }
+            val parent = ConstraintSet.PARENT_ID
+            constraints.connect(R.id.layout_normal_controls, ConstraintSet.START, parent, ConstraintSet.START)
+            constraints.connect(R.id.layout_normal_controls, ConstraintSet.END, parent, ConstraintSet.END)
+            constraints.clear(R.id.layout_normal_controls, ConstraintSet.TOP)
+            constraints.connect(R.id.layout_normal_controls, ConstraintSet.BOTTOM, parent, ConstraintSet.BOTTOM)
+            constraints.clear(R.id.status_strip, ConstraintSet.TOP)
+            constraints.connect(R.id.status_strip, ConstraintSet.BOTTOM, R.id.layout_normal_controls, ConstraintSet.TOP)
+            constraints.connect(R.id.status_strip, ConstraintSet.START, parent, ConstraintSet.START)
+            constraints.connect(R.id.status_strip, ConstraintSet.END, parent, ConstraintSet.END)
+            constraints.setDimensionRatio(R.id.preview_container, null)
+            constraints.constrainHeight(R.id.preview_container, ConstraintSet.MATCH_CONSTRAINT)
+            constraints.connect(R.id.preview_container, ConstraintSet.TOP, parent, ConstraintSet.TOP)
+            constraints.connect(R.id.preview_container, ConstraintSet.BOTTOM, R.id.status_strip, ConstraintSet.TOP)
+            constraints.connect(R.id.preview_container, ConstraintSet.START, parent, ConstraintSet.START)
+            constraints.connect(R.id.preview_container, ConstraintSet.END, parent, ConstraintSet.END)
+            constraints.applyTo(binding.root)
+            binding.liveViewActions.visibility = View.GONE
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
+                viewModel.currentStreamOwner.value != DashCamViewModel.MediaStreamOwner.ALBUM_PLAYBACK) {
+                setupMediaStream(viewModel.networkMonitor.wifiNetwork.value)
+            }
             return
         }
         val expanded = (activity as? MainActivity)?.isFullscreen == true || activity?.isInPictureInPictureMode == true
@@ -106,18 +157,63 @@ class LiveFragment : Fragment() {
             updatePreviewGeometry(true)
             return
         }
+        binding.layoutLiveModeToggle.visibility = View.VISIBLE
+        binding.btnFullscreen.visibility = View.VISIBLE
+        binding.btnLiveNavQuick.visibility = View.VISIBLE
         val mapMode = selectedModeId == R.id.btn_mode_map
         val split = selectedModeId == R.id.btn_mode_split
         val ride = selectedModeId == R.id.btn_mode_ride
         for (id in intArrayOf(R.id.btn_mode_normal, R.id.btn_mode_split, R.id.btn_mode_map, R.id.btn_mode_ride)) {
-            binding.root.findViewById<android.widget.TextView>(id).setTextColor(ContextCompat.getColor(requireContext(),
-                if (id == selectedModeId) R.color.accent_blue else R.color.text_secondary))
+            val btn = binding.root.findViewById<com.google.android.material.button.MaterialButton>(id)
+            val active = id == selectedModeId
+            btn.setTextColor(ContextCompat.getColor(requireContext(),
+                if (active) R.color.cockpit_accent_on else R.color.cockpit_text_secondary))
+            btn.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                ContextCompat.getColor(requireContext(), if (active) R.color.cockpit_accent else R.color.transparent)
+            )
+            btn.shapeAppearanceModel = btn.shapeAppearanceModel.toBuilder()
+                .setAllCornerSizes(8f * density)
+                .build()
         }
         val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val portraitSplit = !landscape && (split || ride)
+        binding.layoutLiveModeToggle.layoutParams = binding.layoutLiveModeToggle.layoutParams.apply {
+            height = ((if (landscape) 42 else 50) * density).toInt()
+        }
+        binding.statusStrip.layoutParams = binding.statusStrip.layoutParams.apply {
+            height = ((if (landscape) 32 else 38) * density).toInt()
+        }
+        binding.recStatusPill.layoutParams = binding.recStatusPill.layoutParams.apply {
+            height = ((if (landscape) 24 else 26) * density).toInt()
+        }
+        val dockHeight = ((if (landscape) 46 else 54) * density).toInt()
+        binding.actionButtonsContainer.layoutParams = binding.actionButtonsContainer.layoutParams.apply {
+            height = dockHeight
+        }
+        for (btnId in intArrayOf(R.id.btn_toggle_recording, R.id.btn_mark_live_event, R.id.btn_live_nav_quick, R.id.btn_more_options)) {
+            val b = binding.root.findViewById<View>(btnId)
+            b.layoutParams = b.layoutParams.apply { height = dockHeight }
+        }
+        binding.layoutNormalControls.setPadding(
+            (10 * density).toInt(),
+            ((if (landscape) 4 else 8) * density).toInt(),
+            (10 * density).toInt(),
+            ((if (landscape) 6 else 10) * density).toInt()
+        )
+        binding.tvRideGpsSource.visibility = if (landscape) View.GONE else View.VISIBLE
+        binding.btnMapDestination.visibility = View.GONE
+        // Avoid duplicate GPS badge in split mode (top HUD already displays unified speed & GPS)
+        binding.mapDisclaimerBadge.visibility = if (mapMode) View.VISIBLE else View.GONE
+        binding.btnSplitRatio.visibility = if (!landscape && split) View.VISIBLE else View.GONE
+        binding.btnSplitRatio.text = when (splitRatioPreset) {
+            1 -> "大圖優先 ⇅"
+            2 -> "畫面優先 ⇅"
+            else -> "標準比例 ⇅"
+        }
         binding.previewContainer.visibility = if (mapMode) View.GONE else View.VISIBLE
         binding.mapContainer.visibility = if (mapMode || split) View.VISIBLE else View.GONE
         binding.layoutNormalControls.visibility = View.VISIBLE
-        binding.statusStrip.visibility = if (mapMode) View.GONE else View.VISIBLE
+        binding.statusStrip.visibility = View.VISIBLE
         binding.layoutRideMode.visibility = if (ride) View.VISIBLE else View.GONE
         val constraints = ConstraintSet().apply { clone(binding.root) }
         val parent = ConstraintSet.PARENT_ID
@@ -128,37 +224,63 @@ class LiveFragment : Fragment() {
         val top = ConstraintSet.TOP
         val bottom = ConstraintSet.BOTTOM
         connect(R.id.layout_live_mode_toggle, start, parent, start)
-        connect(R.id.layout_live_mode_toggle, end, if (landscape) R.id.map_split_guideline else parent, if (landscape) start else end)
-        constraints.clear(R.id.layout_normal_controls, start)
+        connect(R.id.layout_live_mode_toggle, end, parent, end)
+        connect(R.id.layout_normal_controls, start, parent, start)
         connect(R.id.layout_normal_controls, end, parent, end)
         constraints.clear(R.id.layout_normal_controls, top)
-        constraints.clear(R.id.layout_normal_controls, bottom)
         connect(R.id.layout_normal_controls, bottom, parent, bottom)
-        val density = resources.displayMetrics.density
-        constraints.setMargin(R.id.layout_normal_controls, end, (8 * density).toInt())
-        constraints.setMargin(R.id.layout_normal_controls, bottom, ((if (mapMode || split || ride) 8 else 40) * density).toInt())
+        constraints.setMargin(R.id.layout_normal_controls, start, 0)
+        constraints.setMargin(R.id.layout_normal_controls, end, 0)
+        constraints.setMargin(R.id.layout_normal_controls, bottom, 0)
+
+        constraints.clear(R.id.preview_container, bottom)
         constraints.clear(R.id.status_strip, top)
         constraints.clear(R.id.status_strip, bottom)
-        connect(R.id.status_strip, bottom, R.id.preview_container, bottom)
-        connect(R.id.status_strip, start, R.id.preview_container, start)
-        connect(R.id.status_strip, end, R.id.preview_container, end)
+        connect(R.id.status_strip, start, parent, start)
+        connect(R.id.status_strip, end, parent, end)
         connect(R.id.preview_container, start, parent, start)
         connect(R.id.preview_container, end, if (landscape && (split || ride)) R.id.map_split_guideline else parent,
             if (landscape && (split || ride)) start else end)
         connect(R.id.preview_container, top, R.id.layout_live_mode_toggle, bottom)
-        constraints.clear(R.id.preview_container, bottom)
         constraints.constrainHeight(R.id.preview_container, ConstraintSet.MATCH_CONSTRAINT)
-        constraints.setDimensionRatio(R.id.preview_container, if (!landscape && (split || ride)) "H,16:9" else null)
-        if (landscape || !(split || ride)) {
-            connect(R.id.preview_container, bottom, parent, bottom)
-        }
-        for (id in intArrayOf(R.id.map_container, R.id.layout_ride_mode)) {
-            connect(id, start, if (landscape && !mapMode) R.id.map_split_guideline else parent, start)
-            connect(id, end, parent, end)
-            connect(id, top, if (landscape || mapMode) R.id.layout_live_mode_toggle else R.id.preview_container, bottom)
-            connect(id, bottom, parent, bottom)
+
+        if (portraitSplit) {
+            // Place precision telemetry strip cleanly BETWEEN video (top) and map/ride (bottom)
+            when (if (split) splitRatioPreset else 0) {
+                1 -> {
+                    constraints.setDimensionRatio(R.id.preview_container, null)
+                    constraints.setGuidelinePercent(R.id.portrait_split_guideline, 0.27f)
+                    connect(R.id.preview_container, bottom, R.id.portrait_split_guideline, top)
+                }
+                2 -> {
+                    constraints.setDimensionRatio(R.id.preview_container, null)
+                    constraints.setGuidelinePercent(R.id.portrait_split_guideline, 0.47f)
+                    connect(R.id.preview_container, bottom, R.id.portrait_split_guideline, top)
+                }
+                else -> {
+                    constraints.setDimensionRatio(R.id.preview_container, "H,16:9")
+                }
+            }
+            connect(R.id.status_strip, top, R.id.preview_container, bottom)
+            for (id in intArrayOf(R.id.map_container, R.id.layout_ride_mode)) {
+                connect(id, start, parent, start)
+                connect(id, end, parent, end)
+                connect(id, top, R.id.status_strip, bottom)
+                connect(id, bottom, R.id.layout_normal_controls, top)
+            }
+        } else {
+            constraints.setDimensionRatio(R.id.preview_container, null)
+            connect(R.id.status_strip, bottom, R.id.layout_normal_controls, top)
+            connect(R.id.preview_container, bottom, R.id.status_strip, top)
+            for (id in intArrayOf(R.id.map_container, R.id.layout_ride_mode)) {
+                connect(id, start, if (landscape && !mapMode) R.id.map_split_guideline else parent, start)
+                connect(id, end, parent, end)
+                connect(id, top, R.id.layout_live_mode_toggle, bottom)
+                connect(id, bottom, R.id.status_strip, top)
+            }
         }
         constraints.applyTo(binding.root)
+        updateMapQuickButtonsUi()
         if (mapMode || split) {
             if (!mapRequested) initMap()
             updateMapLocation(viewModel.gpsStatus.value)
@@ -171,12 +293,22 @@ class LiveFragment : Fragment() {
 
     private fun isSystemNavigationWindow(): Boolean {
         val host = activity ?: return false
-        val original = navigationWindowBounds ?: return false
-        if (host.isInPictureInPictureMode || Build.VERSION.SDK_INT < 32) return false
+        if (host.isInPictureInPictureMode) return false
         if (host.isInMultiWindowMode) return true
+        val original = navigationWindowBounds ?: return false
+        if (Build.VERSION.SDK_INT < 32) return false
         val current = host.windowManager.currentWindowMetrics.bounds
         return current.width() <= original.width() && current.height() <= original.height() &&
             (current.width() < original.width() || current.height() < original.height())
+    }
+
+    fun onHostMultiWindowChanged(isInMultiWindow: Boolean) {
+        if (_binding == null) return
+        if (!isInMultiWindow) navigationWindowBounds = null
+        com.aladdin.dashcam.speedcamera.SpeedCameraService.inAppCockpit =
+            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && activity?.isInPictureInPictureMode != true
+        if (activity?.isInPictureInPictureMode == true) updatePipLayout(true)
+        else applyLiveMode()
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
@@ -211,7 +343,11 @@ class LiveFragment : Fragment() {
         isMapFollowEnabled = savedInstanceState?.getBoolean("map_follow", true) ?: true
         hasSavedMapCamera = savedInstanceState?.getBoolean("map_camera", false) ?: false
         savedMapType = savedInstanceState?.getInt("map_type", GoogleMap.MAP_TYPE_NORMAL) ?: GoogleMap.MAP_TYPE_NORMAL
-        selectedModeId = pendingModeId ?: savedInstanceState?.getInt("live_mode", selectedModeId) ?: selectedModeId
+        mapStyleMode = UiKit.mapStyleMode(requireContext())
+        isHeadingUp = UiKit.mapHeadingUp(requireContext())
+        isTrafficEnabled = UiKit.mapTrafficEnabled(requireContext())
+        splitRatioPreset = UiKit.splitRatioPreset(requireContext())
+        selectedModeId = pendingModeId ?: savedInstanceState?.getInt("live_mode", UiKit.lastLiveModeId(requireContext())) ?: UiKit.lastLiveModeId(requireContext())
         binding.toggleLiveMode?.check(selectedModeId)
         applyLiveMode()
         observeViewModel()
@@ -232,20 +368,19 @@ class LiveFragment : Fragment() {
             requestedView.getMapAsync { map ->
                 if (_binding?.mapView !== requestedView) return@getMapAsync
                 this.googleMap = map
-                map.mapType = savedMapType
-                binding.btnMapType.text = if (savedMapType == GoogleMap.MAP_TYPE_HYBRID) getString(R.string.live_standard_map) else getString(R.string.live_satellite)
+                applyMapVisualSettings()
                 try {
                     map.uiSettings.isZoomControlsEnabled = false
                     map.uiSettings.isCompassEnabled = true
                     map.uiSettings.isMyLocationButtonEnabled = false
+                    map.uiSettings.isRotateGesturesEnabled = true
+                    map.uiSettings.isTiltGesturesEnabled = true
                     val density = resources.displayMetrics.density
-                    val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                    map.setPadding(0, ((if (landscape) 8 else 64) * density).toInt(),
-                        ((if (landscape) 8 else 64) * density).toInt(), (48 * density).toInt())
+                    map.setPadding(0, (8 * density).toInt(), (58 * density).toInt(), (10 * density).toInt())
                 } catch (_: Exception) {}
 
                 val polylineOptions = PolylineOptions()
-                    .color(ContextCompat.getColor(requireContext(), R.color.accent_teal))
+                    .color(ContextCompat.getColor(requireContext(), R.color.cockpit_accent))
                     .width(10f)
                     .geodesic(true)
                 trajectoryPolyline = map.addPolyline(polylineOptions)
@@ -270,8 +405,9 @@ class LiveFragment : Fragment() {
 
                 map.setOnCameraMoveStartedListener { reason ->
                     if (reason == GoogleMap.OnCameraMoveStartedListener.REASON_GESTURE) {
-                    isMapFollowEnabled = false
-                    binding.fabMapCenter.contentDescription = getString(R.string.live_follow_my_location)
+                        isMapFollowEnabled = false
+                        binding.fabMapCenter.contentDescription = getString(R.string.live_follow_my_location)
+                        updateMapQuickButtonsUi()
                     }
                 }
 
@@ -288,6 +424,8 @@ class LiveFragment : Fragment() {
             glSurfaceView = binding.glPlayerView,
             onFirstFrameRendered = {
                 if (_binding != null) {
+                    streamRetryJob?.cancel()
+                    streamRetryAttempt = 0
                     binding.streamOverlay.visibility = View.GONE
                     binding.pbStreamLoading.visibility = View.GONE
                     binding.btnRetryStream.visibility = View.GONE
@@ -307,14 +445,33 @@ class LiveFragment : Fragment() {
         if (_binding == null) return
         lastStreamNetwork = null
         lastStreamHost = null
+        val ready = viewModel.targetIdentity.value.state == com.aladdin.dashcam.network.TargetState.READY
+        val wifiNet = viewModel.networkMonitor.wifiNetwork.value
+        if (ready && wifiNet != null && streamRetryAttempt < 3 && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            streamRetryAttempt++
+            val attempt = streamRetryAttempt
+            val backoffMs = 2000L * attempt
+            binding.streamOverlay.visibility = View.VISIBLE
+            binding.pbStreamLoading.visibility = View.VISIBLE
+            binding.btnRetryStream.visibility = View.GONE
+            binding.tvStreamMessage.text = "畫面短暫中斷，自動重連中 ($attempt/3)…"
+            streamRetryJob?.cancel()
+            streamRetryJob = viewLifecycleOwner.lifecycleScope.launch {
+                delay(backoffMs)
+                if (_binding != null && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                    setupMediaStream(viewModel.networkMonitor.wifiNetwork.value)
+                }
+            }
+            return
+        }
+        streamRetryJob?.cancel()
         binding.streamOverlay.visibility = View.VISIBLE
         binding.pbStreamLoading.visibility = View.GONE
         binding.btnRetryStream.visibility = if (activity?.isInPictureInPictureMode == true) View.GONE else View.VISIBLE
-        binding.tvStreamMessage.text = if (viewModel.targetIdentity.value.state != com.aladdin.dashcam.network.TargetState.READY)
+        binding.tvStreamMessage.text = if (!ready)
             getString(R.string.live_recorder_offline_nphone_maps_are_still) else getString(R.string.recovery_live_failed, message)
         binding.tvStreamMessage.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-        binding.btnRetryStream.setText(if (viewModel.targetIdentity.value.state == com.aladdin.dashcam.network.TargetState.READY)
-            R.string.btn_retry_connect else R.string.recovery_wifi_settings)
+        binding.btnRetryStream.setText(if (ready) R.string.btn_retry_connect else R.string.recovery_wifi_settings)
     }
     private fun setupMediaStream(network: android.net.Network?) {
         val native = nativePlayer ?: return
@@ -383,7 +540,10 @@ class LiveFragment : Fragment() {
                     viewModel.gpsSpeedometer.gpsStatus.value, now, android.os.SystemClock.elapsedRealtime(),
                     if (sync.isSuccess) sync.lastAttemptTime else 0L)
             }.onSuccess {
-                Toast.makeText(requireContext(), "已標記，繼續錄影；騎完到首頁「已標記事件」下載影片", Toast.LENGTH_LONG).show()
+                val count = com.aladdin.dashcam.events.MarkedEvents(requireContext()).list().size
+                val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.TAIWAN).format(java.util.Date(now))
+                binding.btnMarkLiveEvent.text = "已標記 $time · $count 筆"
+                binding.btnMarkLiveEvent.contentDescription = "事件已保存於手機，$time，共 $count 筆；再次點選可新增標記"
             }.onFailure { Toast.makeText(requireContext(), "標記儲存失敗，請重試", Toast.LENGTH_LONG).show() }
         }
         binding.btnLiveHome.setOnClickListener { activity?.onBackPressedDispatcher?.onBackPressed() }
@@ -391,26 +551,52 @@ class LiveFragment : Fragment() {
         binding.btnMoreOptions.tooltipText = getString(R.string.btn_more_options)
         binding.btnToggleRecording.setOnClickListener {
             val isRecording = viewModel.deviceStatus.value.recordingStatus == RecordingStatus.RECORDING
-            val targetDesired = !isRecording
-
-            // S5: Direct intent execution without AlertDialog; immediate in-flight feedback
-            binding.btnToggleRecording.isEnabled = false
-            binding.btnToggleRecording.contentDescription = if (isRecording) {
-                getString(R.string.btn_stopping_recording)
-            } else {
-                getString(R.string.btn_starting_recording)
+            if (isRecording) {
+                Toast.makeText(requireContext(), "錄影中，長按按鈕可停止錄影（防誤觸）", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
-            viewLifecycleOwner.lifecycleScope.launch {
-                val ok = viewModel.ensureRecording(targetDesired)
-                if (!ok) {
-                    Toast.makeText(
-                        requireContext(),
-                        if (isRecording) getString(R.string.live_recording_did_not_stop_or_the) else getString(R.string.live_recording_did_not_start),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    updateRecordingButton(viewModel.deviceStatus.value.recordingStatus)
-                }
+            executeRecordingToggle(true)
+        }
+        binding.btnToggleRecording.setOnLongClickListener {
+            val isRecording = viewModel.deviceStatus.value.recordingStatus == RecordingStatus.RECORDING
+            if (!isRecording || !binding.btnToggleRecording.isEnabled) return@setOnLongClickListener false
+            executeRecordingToggle(false)
+            true
+        }
+        binding.btnLiveNavQuick.setOnClickListener {
+            if (selectedModeId != R.id.btn_mode_split && selectedModeId != R.id.btn_mode_map) {
+                selectMode(R.id.btn_mode_split)
+                return@setOnClickListener
             }
+            mapStyleMode = (mapStyleMode + 1) % 3
+            UiKit.setMapStyleMode(requireContext(), mapStyleMode)
+            applyMapVisualSettings()
+            updateMapQuickButtonsUi()
+        }
+        binding.btnSplitRatio.setOnClickListener {
+            splitRatioPreset = (splitRatioPreset + 1) % 3
+            UiKit.setSplitRatioPreset(requireContext(), splitRatioPreset)
+            applyLiveMode()
+        }
+        binding.btnMapZoomIn.setOnClickListener {
+            googleMap?.animateCamera(CameraUpdateFactory.zoomIn())
+        }
+        binding.btnMapZoomOut.setOnClickListener {
+            googleMap?.animateCamera(CameraUpdateFactory.zoomOut())
+        }
+        binding.btnMapHeading.setOnClickListener {
+            isHeadingUp = !isHeadingUp
+            UiKit.setMapHeadingUp(requireContext(), isHeadingUp)
+            isMapFollowEnabled = true
+            updateMapQuickButtonsUi()
+            lastMapStatus = null
+            updateMapLocation(viewModel.gpsStatus.value)
+        }
+        binding.btnMapTraffic.setOnClickListener {
+            isTrafficEnabled = !isTrafficEnabled
+            UiKit.setMapTrafficEnabled(requireContext(), isTrafficEnabled)
+            googleMap?.isTrafficEnabled = isTrafficEnabled
+            updateMapQuickButtonsUi()
         }
 
         binding.btnSnapshot.setOnClickListener {
@@ -437,6 +623,8 @@ class LiveFragment : Fragment() {
             if (network == null || viewModel.targetIdentity.value.state != com.aladdin.dashcam.network.TargetState.READY) {
                 startActivity(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS))
             } else {
+                streamRetryAttempt = 0
+                streamRetryJob?.cancel()
                 binding.streamOverlay.visibility = View.VISIBLE
                 binding.pbStreamLoading.visibility = View.VISIBLE
                 binding.btnRetryStream.visibility = View.GONE
@@ -489,6 +677,7 @@ class LiveFragment : Fragment() {
         binding.toggleLiveMode?.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
                 selectedModeId = checkedId
+                UiKit.saveLastLiveModeId(requireContext(), checkedId)
                 applyLiveMode()
                 if (checkedId == R.id.btn_mode_map || checkedId == R.id.btn_mode_split) {
                     (activity as? MainActivity)?.requestLocationPermission()
@@ -502,10 +691,18 @@ class LiveFragment : Fragment() {
                 return@setOnClickListener
             }
             isMapFollowEnabled = true
+            updateMapQuickButtonsUi()
             val gps = viewModel.gpsStatus.value
             if (gps.isLocked && gps.latitude != null && gps.longitude != null) {
                 val latLng = LatLng(gps.latitude, gps.longitude)
-                googleMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(latLng, 17f))
+                val targetZoom = (googleMap?.cameraPosition?.zoom ?: 16.5f).coerceAtLeast(16.5f)
+                val cam = com.google.android.gms.maps.model.CameraPosition.Builder()
+                    .target(latLng)
+                    .zoom(targetZoom)
+                    .bearing(if (isHeadingUp) (gps.bearingDegrees ?: googleMap?.cameraPosition?.bearing ?: 0f) else 0f)
+                    .tilt(if (isHeadingUp) 42f else 0f)
+                    .build()
+                googleMap?.animateCamera(CameraUpdateFactory.newCameraPosition(cam))
                 Toast.makeText(requireContext(), getString(R.string.live_following_your_current_location), Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(requireContext(), getString(R.string.live_phone_location_unavailable), Toast.LENGTH_SHORT).show()
@@ -545,77 +742,244 @@ class LiveFragment : Fragment() {
         }
     }
 
-    private fun showMoreMenu(anchor: View) {
-        val popup = PopupMenu(requireContext(), anchor)
-        popup.menu.add(0, 1, 0, getString(R.string.navigation_title))
-        popup.menu.add(0, 9, 8, getString(R.string.action_pip_mode))
-        popup.menu.add(0, 10, 9, getString(R.string.rain_title))
-        if (com.aladdin.dashcam.gps.RideRepository.get(requireContext()).activeId.value != null) {
-            popup.menu.add(0, 11, 10, getString(R.string.navigation_finish))
-        }
-        val mainAct = activity as? MainActivity
-        val isFs = mainAct?.isFullscreen == true
-        popup.menu.add(0, 2, 1, if (isFs) getString(R.string.action_exit_fullscreen) else getString(R.string.action_enter_fullscreen))
-        popup.menu.add(0, 3, 2, getString(R.string.live_clear_route))
-        popup.menu.add(0, 5, 4, getString(R.string.live_snapshot_phone))
-        popup.menu.add(0, 6, 5, getString(R.string.ride_title))
-        val rides = com.aladdin.dashcam.gps.RideRepository.get(requireContext())
-        popup.menu.add(0, 7, 6, getString(if (rides.activeId.value == null) R.string.ride_start else R.string.ride_stop))
-        if (rides.activeId.value != null) popup.menu.add(0, 8, 7, getString(R.string.navigation_finish))
-        if (selectedModeId == R.id.btn_mode_map || selectedModeId == R.id.btn_mode_split) {
-            popup.menu.add(0, 4, 3, binding.btnMapType.text)
-        }
-        popup.setOnMenuItemClickListener { menuItem ->
-            when (menuItem.itemId) {
-                1 -> {
-                    launchNavigationAndPip()
-                    true
-                }
+    private fun applyMapVisualSettings() {
+        val map = googleMap ?: return
+        val ctx = context ?: return
+        try {
+            when (mapStyleMode) {
                 2 -> {
-                    toggleFullscreen()
-                    true
+                    map.mapType = GoogleMap.MAP_TYPE_HYBRID
+                    map.setMapStyle(null)
+                    savedMapType = GoogleMap.MAP_TYPE_HYBRID
                 }
-                3 -> {
-                    binding.btnMapClearTrajectory.performClick()
-                    true
+                1 -> {
+                    map.mapType = GoogleMap.MAP_TYPE_NORMAL
+                    map.setMapStyle(null)
+                    savedMapType = GoogleMap.MAP_TYPE_NORMAL
                 }
-                4 -> {
-                    binding.btnMapType.performClick()
-                    true
+                else -> {
+                    map.mapType = GoogleMap.MAP_TYPE_NORMAL
+                    map.setMapStyle(com.google.android.gms.maps.model.MapStyleOptions.loadRawResourceStyle(ctx, R.raw.map_style_cockpit_dark))
+                    savedMapType = GoogleMap.MAP_TYPE_NORMAL
                 }
-                5 -> {
-                    savePhoneSnapshot()
-                    true
-                }
-                6 -> {
-                    startActivity(Intent(requireContext(), RideHistoryActivity::class.java))
-                    true
-                }
-                7 -> {
-                    val intent = Intent(requireContext(), com.aladdin.dashcam.gps.RideRecordingService::class.java)
-                    if (rides.activeId.value != null) requireContext().startService(intent.setAction("stop"))
-                    else if (viewModel.gpsStatus.value.hasPermission) {
-                        try { ContextCompat.startForegroundService(requireContext(), intent) }
-                        catch (error: Exception) { Toast.makeText(requireContext(), error.message, Toast.LENGTH_LONG).show() }
-                    } else startActivity(Intent(requireContext(), RideHistoryActivity::class.java))
-                    true
-                }
-                8 -> {
-                    startActivity(Intent(requireContext(), RideHistoryActivity::class.java).putExtra("finish_ride", true))
-                    true
-                }
-                9 -> { enterPictureInPictureMode(); true }
-                10 -> { startActivity(Intent(requireContext(), RainModeActivity::class.java)); true }
-                11 -> {
-                    startActivity(Intent(requireContext(), RideHistoryActivity::class.java).putExtra("finish_ride", true)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK),
-                        android.app.ActivityOptions.makeBasic().setLaunchDisplayId(android.view.Display.DEFAULT_DISPLAY).toBundle())
-                    true
-                }
-                else -> false
+            }
+            map.isTrafficEnabled = isTrafficEnabled
+        } catch (e: Exception) {
+            android.util.Log.w("LiveFragment", "Map style apply error: ${e.message}")
+        }
+    }
+
+    private fun updateMapQuickButtonsUi() {
+        if (_binding == null) return
+        val ctx = requireContext()
+        val accent = ContextCompat.getColor(ctx, R.color.cockpit_accent)
+        val accentOn = ContextCompat.getColor(ctx, R.color.cockpit_accent_on)
+        val surface = ContextCompat.getColor(ctx, R.color.cockpit_surface_elevated)
+        val scrim = ContextCompat.getColor(ctx, R.color.hud_scrim)
+        val border = ContextCompat.getColor(ctx, R.color.cockpit_border)
+        val secondary = ContextCompat.getColor(ctx, R.color.cockpit_text_secondary)
+
+        // Dock 3rd button: built-in map style cycle (or switch to split if in pure video)
+        val inMapView = selectedModeId == R.id.btn_mode_split || selectedModeId == R.id.btn_mode_map
+        binding.btnLiveNavQuick.text = if (!inMapView) "開地圖" else when (mapStyleMode) {
+            1 -> "日圖"
+            2 -> "衛星"
+            else -> "夜圖"
+        }
+        binding.btnLiveNavQuick.icon = null
+        binding.btnLiveNavQuick.setTextColor(accent)
+        binding.btnLiveNavQuick.backgroundTintList = android.content.res.ColorStateList.valueOf(surface)
+        binding.btnLiveNavQuick.strokeColor = android.content.res.ColorStateList.valueOf(border)
+
+        // Right-rail Heading-Up (3D) vs North-Up (N)
+        binding.btnMapHeading.text = if (isHeadingUp) "3D" else "正北"
+        binding.btnMapHeading.setTextColor(if (isHeadingUp) accent else secondary)
+        binding.btnMapHeading.strokeColor = android.content.res.ColorStateList.valueOf(if (isHeadingUp) accent else border)
+        binding.btnMapHeading.backgroundTintList = android.content.res.ColorStateList.valueOf(scrim)
+
+        // Right-rail Traffic toggle
+        binding.btnMapTraffic.setTextColor(if (isTrafficEnabled) accent else secondary)
+        binding.btnMapTraffic.strokeColor = android.content.res.ColorStateList.valueOf(if (isTrafficEnabled) accent else border)
+        binding.btnMapTraffic.backgroundTintList = android.content.res.ColorStateList.valueOf(scrim)
+
+        // Right-rail Re-center FAB: highlight in titanium-teal when user panned away
+        binding.fabMapCenter.backgroundTintList = android.content.res.ColorStateList.valueOf(if (isMapFollowEnabled) surface else accent)
+        binding.fabMapCenter.imageTintList = android.content.res.ColorStateList.valueOf(if (isMapFollowEnabled) accent else accentOn)
+    }
+
+    private fun executeRecordingToggle(targetDesired: Boolean) {
+        binding.btnToggleRecording.isEnabled = false
+        binding.btnToggleRecording.contentDescription = if (!targetDesired) {
+            getString(R.string.btn_stopping_recording)
+        } else {
+            getString(R.string.btn_starting_recording)
+        }
+        binding.btnToggleRecording.text = if (!targetDesired) "停止中" else "啟動中"
+        viewLifecycleOwner.lifecycleScope.launch {
+            val ok = viewModel.ensureRecording(targetDesired)
+            if (!ok) {
+                Toast.makeText(
+                    requireContext(),
+                    if (!targetDesired) getString(R.string.live_recording_did_not_stop_or_the) else getString(R.string.live_recording_did_not_start),
+                    Toast.LENGTH_SHORT
+                ).show()
+                updateRecordingButton(viewModel.deviceStatus.value.recordingStatus)
             }
         }
-        popup.show()
+    }
+
+    private fun showMoreMenu(@Suppress("UNUSED_PARAMETER") anchor: View) {
+        toolsSheet?.dismiss()
+        val ctx = requireContext()
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
+        val dp = { v: Int -> UiKit.dp(ctx, v) }
+        val root = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setBackgroundColor(ContextCompat.getColor(ctx, R.color.cockpit_surface))
+            setPadding(dp(16), dp(14), dp(16), dp(20))
+        }
+        val header = android.widget.LinearLayout(ctx).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        header.addView(android.widget.TextView(ctx).apply {
+            text = "座艙工具"
+            textSize = 18f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(ctx, R.color.cockpit_text_primary))
+        }, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(com.google.android.material.button.MaterialButton(ctx).apply {
+            text = getString(R.string.main_activity_close)
+            isAllCaps = false
+            textSize = 13f
+            minHeight = dp(44)
+            elevation = 0f
+            stateListAnimator = null
+            backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
+            setTextColor(ContextCompat.getColor(ctx, R.color.cockpit_text_secondary))
+            setOnClickListener { sheet.dismiss() }
+        })
+        root.addView(header)
+
+        fun tile(label: String, subtitle: String? = null, accent: Boolean = false, enabled: Boolean = true, action: () -> Unit): com.google.android.material.card.MaterialCardView {
+            val card = com.google.android.material.card.MaterialCardView(ctx).apply {
+                radius = dp(12).toFloat()
+                cardElevation = 0f
+                strokeWidth = dp(1)
+                strokeColor = ContextCompat.getColor(ctx, if (accent) R.color.cockpit_accent else R.color.cockpit_border)
+                setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.cockpit_surface_elevated))
+                isEnabled = enabled
+                alpha = if (enabled) 1f else 0.45f
+                isClickable = enabled
+                isFocusable = enabled
+                setOnClickListener {
+                    sheet.dismiss()
+                    action()
+                }
+            }
+            val box = android.widget.LinearLayout(ctx).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+                minimumHeight = dp(60)
+                gravity = android.view.Gravity.CENTER_VERTICAL
+            }
+            box.addView(android.widget.TextView(ctx).apply {
+                text = label
+                textSize = 14f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(ctx, if (accent) R.color.cockpit_accent else R.color.cockpit_text_primary))
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            if (!subtitle.isNullOrBlank()) {
+                box.addView(android.widget.TextView(ctx).apply {
+                    text = subtitle
+                    textSize = 11f
+                    setPadding(0, dp(2), 0, 0)
+                    setTextColor(ContextCompat.getColor(ctx, R.color.cockpit_text_secondary))
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                })
+            }
+            card.addView(box)
+            return card
+        }
+
+        fun addRow(left: View, right: View?) {
+            val row = android.widget.LinearLayout(ctx).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+            }
+            row.addView(left, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
+            if (right != null) {
+                row.addView(right, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
+            } else {
+                row.addView(View(ctx), android.widget.LinearLayout.LayoutParams(0, 0, 1f).apply { marginStart = dp(4) })
+            }
+            root.addView(row, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        }
+
+        val mainAct = activity as? MainActivity
+        val isFs = mainAct?.isFullscreen == true
+        val rides = com.aladdin.dashcam.gps.RideRepository.get(ctx)
+        val rideActive = rides.activeId.value != null
+        val speedCamRunning = com.aladdin.dashcam.speedcamera.SpeedCameraService.running.value
+        val connected = viewModel.connectionStatus.value == ConnectionStatus.CONNECTED
+
+        addRow(
+            tile(getString(R.string.btn_take_photo), if (connected) "記錄器原圖" else "需連線記錄器", enabled = binding.btnSnapshot.isEnabled) {
+                binding.btnSnapshot.performClick()
+            },
+            tile("手機截圖", "擷取目前畫面") { savePhoneSnapshot() }
+        )
+        addRow(
+            tile("測速提醒", if (speedCamRunning) "運作中 · 點此管理" else "全程靜音浮窗", accent = speedCamRunning) {
+                startActivity(Intent(ctx, com.aladdin.dashcam.speedcamera.SpeedCameraActivity::class.java))
+            },
+            tile(getString(R.string.rain_title), "雨滴防誤觸鎖定") {
+                startActivity(Intent(ctx, RainModeActivity::class.java))
+            }
+        )
+        addRow(
+            tile(if (isFs) getString(R.string.action_exit_fullscreen) else getString(R.string.action_enter_fullscreen), "橫屏最大化") {
+                toggleFullscreen()
+            },
+            tile(getString(R.string.action_pip_mode), "浮動小窗觀看") {
+                enterPictureInPictureMode()
+            }
+        )
+        addRow(
+            tile(getString(if (rideActive) R.string.navigation_finish else R.string.ride_start), if (rideActive) "結束並查看統計" else "記錄軌跡與時速", accent = rideActive) {
+                if (rideActive) {
+                    startActivity(Intent(ctx, RideHistoryActivity::class.java).putExtra("finish_ride", true))
+                } else {
+                    val intent = Intent(ctx, com.aladdin.dashcam.gps.RideRecordingService::class.java)
+                    if (viewModel.gpsStatus.value.hasPermission) {
+                        try { ContextCompat.startForegroundService(ctx, intent) }
+                        catch (error: Exception) { Toast.makeText(ctx, error.message, Toast.LENGTH_LONG).show() }
+                    } else startActivity(Intent(ctx, RideHistoryActivity::class.java))
+                }
+            },
+            tile(getString(R.string.ride_title), "檢視歷史行程") {
+                startActivity(Intent(ctx, RideHistoryActivity::class.java))
+            }
+        )
+        if (selectedModeId == R.id.btn_mode_map || selectedModeId == R.id.btn_mode_split) {
+            addRow(
+                tile(getString(R.string.navigation_title), "目的地與到站結束") { showNavigationDialog() },
+                tile(getString(R.string.live_clear_route), "清除本次軌跡線") { binding.btnMapClearTrajectory.performClick() }
+            )
+        } else {
+            addRow(
+                tile(getString(R.string.navigation_title), "目的地與到站結束") { showNavigationDialog() },
+                tile(getString(R.string.live_clear_route), "清除本次軌跡線") { binding.btnMapClearTrajectory.performClick() }
+            )
+        }
+
+        sheet.setContentView(android.widget.ScrollView(ctx).apply { addView(root) })
+        sheet.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+        sheet.setOnDismissListener { toolsSheet = null }
+        toolsSheet = sheet
+        sheet.show()
     }
 
     private fun savePhoneSnapshot() {
@@ -699,38 +1063,57 @@ class LiveFragment : Fragment() {
         if (navigationDialog?.isShowing == true) return
         val context = requireContext()
         val prefs = context.getSharedPreferences("ride_navigation", android.content.Context.MODE_PRIVATE)
+        val dp = { v: Int -> UiKit.dp(context, v) }
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(context)
         val content = android.widget.LinearLayout(context).apply {
             orientation = android.widget.LinearLayout.VERTICAL
-            val padding = (20 * resources.displayMetrics.density).toInt()
-            setPadding(padding, 0, padding, 0)
+            setBackgroundColor(ContextCompat.getColor(context, R.color.cockpit_surface))
+            setPadding(dp(18), dp(16), dp(18), dp(22))
         }
+        val header = android.widget.LinearLayout(context).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
+        header.addView(android.widget.TextView(context).apply {
+            setText(R.string.navigation_title)
+            textSize = 19f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(context, R.color.cockpit_text_primary))
+        }, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(com.google.android.material.button.MaterialButton(context).apply {
+            setText(R.string.album_cancel)
+            isAllCaps = false; textSize = 13f; elevation = 0f; stateListAnimator = null
+            backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
+            setTextColor(ContextCompat.getColor(context, R.color.cockpit_text_secondary))
+            setOnClickListener { sheet.dismiss() }
+        })
+        content.addView(header)
+
         val input = android.widget.EditText(context).apply {
             hint = getString(R.string.navigation_destination_hint)
+            setHintTextColor(ContextCompat.getColor(context, R.color.cockpit_text_secondary))
+            setTextColor(ContextCompat.getColor(context, R.color.cockpit_text_primary))
+            textSize = 15f
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_POSTAL_ADDRESS
             setSingleLine(true)
             setText(prefs.getString("last_destination", ""))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(ContextCompat.getColor(context, R.color.cockpit_surface_elevated))
+                setStroke(dp(1), ContextCompat.getColor(context, R.color.cockpit_border))
+                cornerRadius = dp(12).toFloat()
+            }
         }
-        content.addView(input)
-        content.addView(android.widget.CheckBox(context).apply {
-            setText(R.string.arrival_auto_return)
-            isChecked = prefs.getBoolean("arrival_auto_return", true)
-            setOnCheckedChangeListener { _, value -> prefs.edit().putBoolean("arrival_auto_return", value).apply() }
-        })
-        content.addView(android.widget.TextView(context).apply {
-            text = getString(R.string.arrival_rule, com.aladdin.dashcam.gps.RideArrivalDetector.RADIUS_METERS.toInt(),
-                (com.aladdin.dashcam.gps.RideArrivalDetector.DWELL_MS / 1000).toInt())
-            textSize = 12f
-        })
-        content.addView(android.widget.TextView(context).apply {
-            setText(R.string.navigation_help)
-            setPadding(0, (12 * resources.displayMetrics.density).toInt(), 0, 0)
-        })
-        val places = android.widget.LinearLayout(context)
-        content.addView(places)
-        for ((key, label) in listOf("company" to R.string.navigation_company, "home" to R.string.navigation_home)) {
-            places.addView(android.widget.Button(context, null, android.R.attr.borderlessButtonStyle).apply {
-                setText(label)
-                isAllCaps = false
+        content.addView(input, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+
+        val places = android.widget.LinearLayout(context).apply { orientation = android.widget.LinearLayout.HORIZONTAL }
+        for ((index, entry) in listOf("home" to R.string.navigation_home, "company" to R.string.navigation_company).withIndex()) {
+            val (key, label) = entry
+            val savedAddr = prefs.getString(key, "").orEmpty()
+            places.addView(com.google.android.material.button.MaterialButton(context).apply {
+                text = if (savedAddr.isNotBlank()) getString(label) else "${getString(label)}（未設定）"
+                isAllCaps = false; textSize = 13f; minHeight = dp(48); cornerRadius = dp(12)
+                insetTop = 0; insetBottom = 0; elevation = 0f; stateListAnimator = null
+                backgroundTintList = android.content.res.ColorStateList.valueOf(ContextCompat.getColor(context, R.color.cockpit_surface_elevated))
+                setTextColor(ContextCompat.getColor(context, if (savedAddr.isNotBlank()) R.color.cockpit_text_primary else R.color.cockpit_text_secondary))
+                strokeWidth = dp(1); strokeColor = android.content.res.ColorStateList.valueOf(ContextCompat.getColor(context, R.color.cockpit_border))
                 setOnClickListener {
                     val saved = prefs.getString(key, "").orEmpty()
                     if (saved.isNotBlank()) input.setText(saved)
@@ -739,11 +1122,18 @@ class LiveFragment : Fragment() {
                         input.error = getString(R.string.navigation_save_hint)
                     }
                 }
-            }, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+            }, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply {
+                if (index == 0) marginEnd = dp(4) else marginStart = dp(4)
+            })
         }
-        content.addView(android.widget.Button(context, null, android.R.attr.borderlessButtonStyle).apply {
+        content.addView(places, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+
+        content.addView(com.google.android.material.button.MaterialButton(context).apply {
             setText(R.string.navigation_save)
-            isAllCaps = false
+            isAllCaps = false; textSize = 13f; minHeight = dp(44)
+            insetTop = 0; insetBottom = 0; elevation = 0f; stateListAnimator = null
+            backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
+            setTextColor(ContextCompat.getColor(context, R.color.cockpit_accent))
             setOnClickListener {
                 val value = input.text.toString().trim()
                 if (value.isEmpty()) input.error = getString(R.string.navigation_destination_hint)
@@ -756,33 +1146,55 @@ class LiveFragment : Fragment() {
                         Toast.makeText(context, getString(R.string.navigation_saved, getString(label)), Toast.LENGTH_SHORT).show()
                     }.show()
             }
+        }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2) })
+
+        content.addView(android.widget.CheckBox(context).apply {
+            setText(R.string.arrival_auto_return)
+            setTextColor(ContextCompat.getColor(context, R.color.cockpit_text_primary))
+            textSize = 14f
+            isChecked = prefs.getBoolean("arrival_auto_return", true)
+            setOnCheckedChangeListener { _, value -> prefs.edit().putBoolean("arrival_auto_return", value).apply() }
         })
-        navigationDialog = androidx.appcompat.app.AlertDialog.Builder(context)
-            .setTitle(R.string.navigation_title).setView(android.widget.ScrollView(context).apply { addView(content) })
-            .setNegativeButton(R.string.album_cancel, null)
-            .setPositiveButton(R.string.navigation_start, null).create().also { dialog ->
-                dialog.setOnShowListener {
-                    dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
-                        val destination = input.text.toString().trim()
-                        if (destination.isEmpty()) {
-                            input.error = getString(R.string.navigation_destination_hint)
-                            return@setOnClickListener
-                        }
-                        prefs.edit().putString("last_destination", destination).apply()
-                        dialog.dismiss()
-                        val permissions = arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION,
-                            android.Manifest.permission.ACCESS_COARSE_LOCATION)
-                        if (permissions.any { ContextCompat.checkSelfPermission(context, it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) {
-                            resolveArrivalDestination(destination)
-                        } else {
-                            pendingDestination = destination
-                            navigationPermission.launch(permissions)
-                        }
-                    }
+        content.addView(android.widget.TextView(context).apply {
+            text = getString(R.string.arrival_rule, com.aladdin.dashcam.gps.RideArrivalDetector.RADIUS_METERS.toInt(),
+                (com.aladdin.dashcam.gps.RideArrivalDetector.DWELL_MS / 1000).toInt()) + "\n" + getString(R.string.navigation_help)
+            textSize = 12f
+            setTextColor(ContextCompat.getColor(context, R.color.cockpit_text_secondary))
+            setPadding(dp(4), dp(2), dp(4), dp(12))
+        })
+
+        content.addView(com.google.android.material.button.MaterialButton(context).apply {
+            setText(R.string.navigation_start)
+            isAllCaps = false; textSize = 15f; minHeight = dp(52); cornerRadius = dp(12)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            insetTop = 0; insetBottom = 0; elevation = 0f; stateListAnimator = null
+            backgroundTintList = android.content.res.ColorStateList.valueOf(ContextCompat.getColor(context, R.color.cockpit_accent))
+            setTextColor(ContextCompat.getColor(context, R.color.cockpit_accent_on))
+            setOnClickListener {
+                val destination = input.text.toString().trim()
+                if (destination.isEmpty()) {
+                    input.error = getString(R.string.navigation_destination_hint)
+                    return@setOnClickListener
                 }
-                dialog.setOnDismissListener { navigationDialog = null }
-                dialog.show()
+                prefs.edit().putString("last_destination", destination).apply()
+                sheet.dismiss()
+                val permissions = arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION)
+                if (permissions.any { ContextCompat.checkSelfPermission(context, it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) {
+                    resolveArrivalDestination(destination)
+                } else {
+                    pendingDestination = destination
+                    navigationPermission.launch(permissions)
+                }
             }
+        }, android.widget.LinearLayout.LayoutParams(-1, -2))
+
+        sheet.setContentView(android.widget.ScrollView(context).apply { addView(content) })
+        sheet.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+        sheet.setOnDismissListener { navigationDialog = null }
+        navigationDialog = sheet
+        sheet.show()
     }
 
     private fun resolveArrivalDestination(destination: String) {
@@ -986,6 +1398,32 @@ class LiveFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
+                    com.aladdin.dashcam.speedcamera.SpeedCameraService.activeAlert.collect { alert ->
+                        if (alert == null || activity?.isInPictureInPictureMode == true) {
+                            binding.bannerSpeedCamera.visibility = View.GONE
+                        } else {
+                            binding.bannerSpeedCamera.visibility = View.VISIBLE
+                            binding.bannerSpeedCamera.setBackgroundColor(
+                                ContextCompat.getColor(
+                                    requireContext(),
+                                    if (alert.urgent) R.color.cockpit_rec_bg else R.color.cockpit_idle_bg
+                                )
+                            )
+                            val fg = ContextCompat.getColor(
+                                requireContext(),
+                                if (alert.urgent) R.color.white else R.color.cockpit_idle_text
+                            )
+                            binding.tvCockpitCameraDistance.setTextColor(fg)
+                            binding.tvCockpitCameraDetail.setTextColor(fg)
+                            binding.tvCockpitCameraDistance.text = "${alert.distance}m"
+                            val limit = alert.camera.limit.takeIf { it.isNotBlank() && it != "0" } ?: "未知"
+                            binding.tvCockpitCameraDetail.text =
+                                "${if (alert.urgent) "前方測速注意" else "前方測速"} · 速限 $limit\n${alert.camera.road}"
+                        }
+                    }
+                }
+
+                launch {
                     viewModel.recordingTimerDisplay.collect { timer ->
                         updateRecordingTimerUi(timer)
                     }
@@ -1147,54 +1585,70 @@ class LiveFragment : Fragment() {
         binding.fabMapRecord.alpha = if (binding.fabMapRecord.isEnabled) 1f else 0.35f
         binding.fabMapSnapshot.alpha = if (binding.fabMapSnapshot.isEnabled) 1f else 0.35f
         if (!connected) binding.tvSdStatus.text = getString(R.string.device_status_disconnected)
+        val ctx = requireContext()
+        val pillBg = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = UiKit.dp(ctx, 999).toFloat()
+        }
         when (timer.status) {
             RecordingStatus.RECORDING -> {
                 binding.ivRecordDot.visibility = View.VISIBLE
-                binding.tvRecordStatus.text = recordingText
-                binding.btnToggleRecording.setIconResource(R.drawable.ic_live_stop)
-                binding.btnToggleRecording.iconTint = ContextCompat.getColorStateList(requireContext(), R.color.error_red)
-                binding.btnToggleRecording.contentDescription = getString(R.string.btn_stop_recording)
-                binding.btnToggleRecording.setTextColor(ContextCompat.getColor(requireContext(), R.color.error_red))
+                binding.tvRecordStatus.text = String.format(Locale.US, "REC %02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+                binding.tvRecordStatus.setTextColor(ContextCompat.getColor(ctx, R.color.white))
+                pillBg.setColor(ContextCompat.getColor(ctx, R.color.cockpit_rec_bg))
+                binding.recStatusPill.background = pillBg
 
-                // HUD / PiP indicator (C10)
+                binding.btnToggleRecording.setIconResource(R.drawable.ic_live_stop)
+                binding.btnToggleRecording.iconTint = ContextCompat.getColorStateList(ctx, R.color.cockpit_mark_stroke)
+                binding.btnToggleRecording.backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.cockpit_mark_bg)
+                binding.btnToggleRecording.strokeColor = ContextCompat.getColorStateList(ctx, R.color.cockpit_mark_stroke)
+                binding.btnToggleRecording.text = "長按停"
+                binding.btnToggleRecording.contentDescription = getString(R.string.btn_stop_recording)
+                binding.btnToggleRecording.setTextColor(ContextCompat.getColor(ctx, R.color.cockpit_text_primary))
+
                 binding.ivHudRecordDot.visibility = View.VISIBLE
                 binding.tvHudRecordText.text = recordingText
-                binding.tvHudRecordText.setTextColor(
-                    ContextCompat.getColor(requireContext(), R.color.record_active_red)
-                )
-                binding.fabMapRecord?.backgroundTintList = ContextCompat.getColorStateList(requireContext(), R.color.error_red)
+                binding.tvHudRecordText.setTextColor(ContextCompat.getColor(ctx, R.color.record_active_red))
+                binding.fabMapRecord?.backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.cockpit_rec_bg)
             }
             RecordingStatus.STOPPED -> {
-                binding.ivRecordDot.visibility = View.INVISIBLE
-                binding.tvRecordStatus.text = getString(R.string.recording_stopped)
-                binding.btnToggleRecording.setIconResource(R.drawable.ic_recording_dot)
-                binding.btnToggleRecording.iconTint = ContextCompat.getColorStateList(requireContext(), R.color.text_secondary)
-                binding.btnToggleRecording.contentDescription = getString(R.string.btn_start_recording)
-                binding.btnToggleRecording.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary))
+                binding.ivRecordDot.visibility = View.GONE
+                binding.tvRecordStatus.text = if (connected) "未錄影" else "離線"
+                binding.tvRecordStatus.setTextColor(ContextCompat.getColor(ctx, if (connected) R.color.cockpit_idle_text else R.color.cockpit_text_secondary))
+                pillBg.setColor(ContextCompat.getColor(ctx, if (connected) R.color.cockpit_idle_bg else R.color.cockpit_surface_elevated))
+                binding.recStatusPill.background = pillBg
 
-                // HUD / PiP indicator (C10)
+                binding.btnToggleRecording.setIconResource(R.drawable.ic_recording_dot)
+                binding.btnToggleRecording.iconTint = ContextCompat.getColorStateList(ctx, if (connected) R.color.cockpit_accent else R.color.cockpit_text_secondary)
+                binding.btnToggleRecording.backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.cockpit_surface_elevated)
+                binding.btnToggleRecording.strokeColor = ContextCompat.getColorStateList(ctx, if (connected) R.color.cockpit_accent else R.color.cockpit_border)
+                binding.btnToggleRecording.text = "錄影"
+                binding.btnToggleRecording.contentDescription = getString(R.string.btn_start_recording)
+                binding.btnToggleRecording.setTextColor(ContextCompat.getColor(ctx, if (connected) R.color.cockpit_text_primary else R.color.cockpit_text_secondary))
+
                 binding.ivHudRecordDot.visibility = View.INVISIBLE
                 binding.tvHudRecordText.text = getString(R.string.live_stopped)
-                binding.tvHudRecordText.setTextColor(
-                    ContextCompat.getColor(requireContext(), R.color.text_secondary)
-                )
-                binding.fabMapRecord?.backgroundTintList = ContextCompat.getColorStateList(requireContext(), R.color.accent_teal)
+                binding.tvHudRecordText.setTextColor(ContextCompat.getColor(ctx, R.color.cockpit_text_secondary))
+                binding.fabMapRecord?.backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.cockpit_accent)
             }
             RecordingStatus.UNKNOWN -> {
-                binding.ivRecordDot.visibility = View.INVISIBLE
-                binding.tvRecordStatus.text = getString(R.string.recording_unknown)
-                binding.btnToggleRecording.setIconResource(R.drawable.ic_recording_dot)
-                binding.btnToggleRecording.iconTint = ContextCompat.getColorStateList(requireContext(), R.color.text_secondary)
-                binding.btnToggleRecording.contentDescription = getString(R.string.btn_start_recording)
-                binding.btnToggleRecording.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary))
+                binding.ivRecordDot.visibility = View.GONE
+                binding.tvRecordStatus.text = if (connected) "狀態待確認" else "離線"
+                binding.tvRecordStatus.setTextColor(ContextCompat.getColor(ctx, R.color.cockpit_text_secondary))
+                pillBg.setColor(ContextCompat.getColor(ctx, R.color.cockpit_surface_elevated))
+                binding.recStatusPill.background = pillBg
 
-                // HUD / PiP indicator (C10)
+                binding.btnToggleRecording.setIconResource(R.drawable.ic_recording_dot)
+                binding.btnToggleRecording.iconTint = ContextCompat.getColorStateList(ctx, R.color.cockpit_text_secondary)
+                binding.btnToggleRecording.backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.cockpit_surface_elevated)
+                binding.btnToggleRecording.strokeColor = ContextCompat.getColorStateList(ctx, R.color.cockpit_border)
+                binding.btnToggleRecording.text = "錄影"
+                binding.btnToggleRecording.contentDescription = getString(R.string.btn_start_recording)
+                binding.btnToggleRecording.setTextColor(ContextCompat.getColor(ctx, R.color.cockpit_text_secondary))
+
                 binding.ivHudRecordDot.visibility = View.INVISIBLE
                 binding.tvHudRecordText.text = getString(R.string.live_unknown)
-                binding.tvHudRecordText.setTextColor(
-                    ContextCompat.getColor(requireContext(), R.color.warning_yellow)
-                )
-                binding.fabMapRecord?.backgroundTintList = ContextCompat.getColorStateList(requireContext(), R.color.accent_teal)
+                binding.tvHudRecordText.setTextColor(ContextCompat.getColor(ctx, R.color.warning_yellow))
+                binding.fabMapRecord?.backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.cockpit_accent)
             }
         }
         binding.btnToggleRecording.tooltipText = binding.btnToggleRecording.contentDescription
@@ -1282,7 +1736,14 @@ class LiveFragment : Fragment() {
             }
 
             if (isMapFollowEnabled) {
-                map.animateCamera(CameraUpdateFactory.newLatLng(currentPos))
+                val targetZoom = map.cameraPosition.zoom.coerceAtLeast(16.5f)
+                val cam = com.google.android.gms.maps.model.CameraPosition.Builder()
+                    .target(currentPos)
+                    .zoom(targetZoom)
+                    .bearing(if (isHeadingUp) (gps.bearingDegrees ?: map.cameraPosition.bearing) else 0f)
+                    .tilt(if (isHeadingUp) 42f else 0f)
+                    .build()
+                map.animateCamera(CameraUpdateFactory.newCameraPosition(cam))
             }
 
             if (gps.trajectory.isNotEmpty()) {
@@ -1319,6 +1780,20 @@ class LiveFragment : Fragment() {
         binding.btnMapDestination.setIconResource(if (riding) R.drawable.ic_live_stop else R.drawable.ic_live_navigation)
         binding.btnMapDestination.contentDescription = getString(if (riding) R.string.navigation_finish_short else R.string.navigation_title)
         binding.btnMapDestination.tooltipText = binding.btnMapDestination.contentDescription
+        updateMapQuickButtonsUi()
+        com.aladdin.dashcam.speedcamera.SpeedCameraService.inAppCockpit =
+            activity?.isInPictureInPictureMode != true
+        if (Build.VERSION.SDK_INT >= 31 && activity?.isInPictureInPictureMode != true) {
+            runCatching {
+                activity?.setPictureInPictureParams(
+                    PictureInPictureParams.Builder()
+                        .setAspectRatio(Rational(16, 9))
+                        .setAutoEnterEnabled(false)
+                        .build()
+                )
+            }
+        }
+        applyLiveMode()
         viewModel.gpsSpeedometer.startListening()
         try {
             binding.mapView.onResume()
@@ -1329,6 +1804,7 @@ class LiveFragment : Fragment() {
     }
 
     override fun onPause() {
+        com.aladdin.dashcam.speedcamera.SpeedCameraService.inAppCockpit = false
         super.onPause()
         try {
             binding.mapView.onPause()
@@ -1336,7 +1812,10 @@ class LiveFragment : Fragment() {
     }
 
     override fun onStop() {
+        com.aladdin.dashcam.speedcamera.SpeedCameraService.inAppCockpit = false
         super.onStop()
+        streamRetryJob?.cancel()
+        streamRetryJob = null
         viewModel.gpsSpeedometer.stopListening()
         try {
             binding.mapView.onStop()
@@ -1353,8 +1832,12 @@ class LiveFragment : Fragment() {
 
     override fun onDestroyView() {
         destinationLookupJob?.cancel()
+        streamRetryJob?.cancel()
+        streamRetryJob = null
         selectingArrivalDestination = null
         navigationDialog?.dismiss()
+        toolsSheet?.dismiss()
+        toolsSheet = null
         mapLoadJob?.cancel()
         mapLoaded = false
         mapRequested = false

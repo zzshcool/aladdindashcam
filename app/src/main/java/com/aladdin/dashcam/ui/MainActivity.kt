@@ -37,11 +37,14 @@ class MainActivity : AppCompatActivity() {
     private var activeFragment: Fragment? = null
     private var albumPreviewExpanded = false
     private var launchIntro: LaunchIntroView? = null
+    private var autoOpenedSessionId: Long = 0L
 
     fun setAlbumPreviewExpanded(enabled: Boolean) {
         albumPreviewExpanded = enabled
         updateTopBarVisibility()
-        binding.bottomNav.visibility = if (enabled || activeFragment == liveFragment || isFullscreen || isInPictureInPictureMode) View.GONE else View.VISIBLE
+        val navVis = if (enabled || activeFragment == liveFragment || isFullscreen || isInPictureInPictureMode) View.GONE else View.VISIBLE
+        binding.bottomNav.visibility = navVis
+        binding.bottomNavDivider.visibility = navVis
     }
 
     private val permissionLauncher = registerForActivityResult(
@@ -240,7 +243,9 @@ class MainActivity : AppCompatActivity() {
     private fun updateTopBarVisibility() {
         val liveVisible = activeFragment == liveFragment
         binding.topBar.visibility = if (activeFragment == homeFragment || activeFragment == liveFragment || albumPreviewExpanded) View.GONE else View.VISIBLE
-        binding.bottomNav.visibility = if (liveVisible || isFullscreen || isInPictureInPictureMode || albumPreviewExpanded) View.GONE else View.VISIBLE
+        val navVis = if (liveVisible || isFullscreen || isInPictureInPictureMode || albumPreviewExpanded) View.GONE else View.VISIBLE
+        binding.bottomNav.visibility = navVis
+        binding.bottomNavDivider.visibility = navVis
     }
 
     private fun setupTopBarActions() {
@@ -350,6 +355,8 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { sheet.dismiss(); promptAddDevice() }
         })
         sheet.setContentView(content)
+        sheet.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
         sheet.show()
     }
 
@@ -443,6 +450,13 @@ class MainActivity : AppCompatActivity() {
                             ConnectionStatus.CONNECTED -> {
                                 binding.tvConnectionStatus.text = getString(R.string.device_status_connected)
                                 binding.tvConnectionStatus.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.status_green))
+                                val sessionId = viewModel.targetIdentity.value.sessionId
+                                if (sessionId > 0L && sessionId != autoOpenedSessionId &&
+                                    activeFragment == homeFragment && launchIntro == null &&
+                                    UiKit.autoOpenCockpit(this@MainActivity)) {
+                                    autoOpenedSessionId = sessionId
+                                    openLive(UiKit.lastLiveModeId(this@MainActivity))
+                                }
                             }
                             ConnectionStatus.CONNECTING -> {
                                 binding.tvConnectionStatus.text = getString(R.string.device_status_connecting)
@@ -483,6 +497,13 @@ class MainActivity : AppCompatActivity() {
                 Manifest.permission.ACCESS_COARSE_LOCATION
             )
         )
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        updateTopBarVisibility()
+        liveFragment?.onHostMultiWindowChanged(isInMultiWindowMode)
+        ViewCompat.requestApplyInsets(binding.root)
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {

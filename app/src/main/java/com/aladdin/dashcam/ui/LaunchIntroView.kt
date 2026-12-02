@@ -31,7 +31,7 @@ class LaunchIntroView(context: Context, private val completed: () -> Unit) : Fra
         private const val HOLD_MS = 1200L
         private const val FRAME_INTERVAL_MS = 62L
 
-        fun repeats(context: Context): Boolean = preferences(context).getBoolean(REPEAT, true)
+        fun repeats(context: Context): Boolean = preferences(context).getBoolean(REPEAT, false)
         fun setRepeats(context: Context, enabled: Boolean) { preferences(context).edit().putBoolean(REPEAT, enabled).apply() }
         fun shouldShow(context: Context): Boolean = repeats(context) || !preferences(context).getBoolean(SEEN, false)
         private fun preferences(context: Context) = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)

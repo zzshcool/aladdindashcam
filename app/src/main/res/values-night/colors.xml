@@ -1,34 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Neutral Graphite + Cool Blue Design System Tokens (Review Section 3) -->
-    <color name="bg_dark">#101214</color>
-    <color name="surface_dark">#191C20</color>
-    <color name="surface_elevated">#24282E</color>
-    <color name="border_subtle">#2F353E</color>
+    <!-- Motorcycle TFT Precision Instrument Tokens (Dark Mode) -->
+    <color name="bg_dark">#080B0F</color>
+    <color name="surface_dark">#11161D</color>
+    <color name="surface_elevated">#1A222D</color>
+    <color name="border_subtle">#25303E</color>
 
-    <color name="text_primary">#F5F7FA</color>
-    <color name="text_secondary">#AFB7C3</color>
-    <color name="text_disabled">#636C78</color>
+    <color name="text_primary">#F2F6FA</color>
+    <color name="text_secondary">#8C9BB0</color>
+    <color name="text_disabled">#556375</color>
 
-    <!-- Cool Blue Accent & Interactions -->
-    <color name="accent_blue">#7AA7FF</color>
-    <color name="accent_blue_dark">#122442</color>
-    <color name="accent_blue_subtle">#1A2538</color>
+    <!-- Primary Precision Titanium-Teal Accent -->
+    <color name="accent_blue">#00D1B2</color>
+    <color name="accent_blue_dark">#061916</color>
+    <color name="accent_blue_subtle">#0E2A27</color>
 
     <!-- Semantic Status Indicators -->
-    <color name="status_green">#80CFA9</color>
-    <color name="warning_yellow">#EBC47A</color>
-    <color name="error_red">#FF8585</color>
-    <color name="record_active_red">#FF8585</color>
+    <color name="status_green">#2ED1A2</color>
+    <color name="warning_yellow">#F0B429</color>
+    <color name="error_red">#F0525E</color>
+    <color name="record_active_red">#F0525E</color>
 
     <!-- Backward Compatibility Aliases -->
-    <color name="accent_teal">#7AA7FF</color>
-    <color name="accent_teal_dark">#122442</color>
+    <color name="accent_teal">#00D1B2</color>
+    <color name="accent_teal_dark">#061916</color>
 
     <!-- Standard UI Helpers -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="transparent">#00000000</color>
-    <color name="hud_scrim">#99000000</color>
-    <color name="card_stroke_focused">#5082E6</color>
+    <color name="hud_scrim">#D9080B0F</color>
+    <color name="card_stroke_focused">#00A890</color>
+
+    <!-- Mount Cockpit High-Contrast TFT Dark Tokens -->
+    <color name="cockpit_bg">#080B0F</color>
+    <color name="cockpit_surface">#11161D</color>
+    <color name="cockpit_surface_elevated">#1A222D</color>
+    <color name="cockpit_border">#273342</color>
+    <color name="cockpit_text_primary">#F2F6FA</color>
+    <color name="cockpit_text_secondary">#8C9BB0</color>
+    <color name="cockpit_accent">#00D1B2</color>
+    <color name="cockpit_accent_on">#061916</color>
+    <color name="cockpit_rec_bg">#D92B3A</color>
+    <color name="cockpit_idle_bg">#E6A119</color>
+    <color name="cockpit_idle_text">#12151A</color>
+    <color name="cockpit_mark_bg">#30141A</color>
+    <color name="cockpit_mark_stroke">#D92B3A</color>
+    <color name="cockpit_success_bg">#0E8F72</color>
 </resources>

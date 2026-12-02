@@ -43,6 +43,10 @@ class DeviceFragment : Fragment() {
     }
 
     private fun setupAppearance() {
+        binding.switchAutoOpenCockpit.isChecked = UiKit.autoOpenCockpit(requireContext())
+        binding.switchAutoOpenCockpit.setOnCheckedChangeListener { _, enabled ->
+            UiKit.setAutoOpenCockpit(requireContext(), enabled)
+        }
         binding.switchLaunchIntro.isChecked = LaunchIntroView.repeats(requireContext())
         binding.switchLaunchIntro.setOnCheckedChangeListener { _, enabled ->
             LaunchIntroView.setRepeats(requireContext(), enabled)

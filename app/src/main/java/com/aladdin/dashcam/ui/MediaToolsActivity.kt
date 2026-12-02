@@ -58,9 +58,20 @@ class MediaToolsActivity : AppCompatActivity() {
         }
         positionMs = savedInstanceState?.getLong("position") ?: intent.getLongExtra("position", 0L)
         rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 16, 24, 24) }
-        setContentView(ScrollView(this).apply { addView(rows) })
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(ScrollView(this).apply { addView(rows) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        val next = button("下一步 · 填寫檢舉資料") {
+            if (exportJob?.isActive != true) {
+                player?.setPaused(true)
+                reportDraft.open(if (videoTimestamp > 0) alignedVideoTime() + positionMs else 0L, selectedRide?.id)
+            }
+        }
+        root.addView(next, LinearLayout.LayoutParams(-1, -2))
+        setContentView(root)
+        AppAppearance.applyContentInsets(root, 0, 0, 0, 12)
         AppAppearance.applyContentInsets(rows, 16, 12, 16, 16)
         rows.addView(button("‹ ${getString(R.string.video_tools)}") { finish() })
+        rows.addView(label("1 · 選擇照片與影片片段"))
         rows.addView(label(source.name))
         val gl = GLSurfaceView(this)
         val videoContainer = FrameLayout(this)
@@ -159,7 +170,7 @@ class MediaToolsActivity : AppCompatActivity() {
         })
         rows.addView(advanced)
         export.text = "儲存選取片段"
-        rows.addView(button("填寫／繼續檢舉草稿") {
+        rows.addView(button("2 · 填寫／繼續檢舉草稿") {
             if (exportJob?.isActive == true) return@button
             player?.setPaused(true)
             reportDraft.open(if (selectedRide != null || videoTimestamp > 0) alignedVideoTime() + positionMs else 0L,
@@ -179,8 +190,8 @@ class MediaToolsActivity : AppCompatActivity() {
             if (duration > 0 && durationMs == 0L) {
                 durationMs = duration
                 range.valueTo = duration / 1000f
-                val clipStart = intent.getLongExtra("range_start", 0L).coerceIn(0, (duration - 1).coerceAtLeast(0))
-                val clipEnd = intent.getLongExtra("range_end", duration).coerceIn(clipStart + 1, duration.coerceAtLeast(clipStart + 1))
+                val clipStart = (savedInstanceState?.getLong("clipStart") ?: intent.getLongExtra("range_start", 0L)).coerceIn(0, (duration - 1).coerceAtLeast(0))
+                val clipEnd = (savedInstanceState?.getLong("clipEnd") ?: intent.getLongExtra("range_end", duration)).coerceIn(clipStart + 1, duration.coerceAtLeast(clipStart + 1))
                 range.values = listOf(clipStart / 1000f, clipEnd / 1000f)
                 range.isEnabled = true; export.isEnabled = true
                 rangeLabel.text = getString(R.string.video_range, range.values[0], range.values[1])
@@ -392,6 +403,7 @@ class MediaToolsActivity : AppCompatActivity() {
             }.show()
     }
     override fun onSaveInstanceState(outState: Bundle) {
+        if (::range.isInitialized && range.isEnabled) { outState.putLong("clipStart", (range.values[0] * 1000).toLong()); outState.putLong("clipEnd", (range.values[1] * 1000).toLong()) }
         reportDraft.saveEditingState()
         outState.putBoolean("reportOpen", reportDraft.isOpen)
         outState.putLong("position", positionMs); outState.putInt("routeContainer", mapContainer.id)
